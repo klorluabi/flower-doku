@@ -28,11 +28,27 @@ const Acct = (() => {
   function take() { if (!waiting || !A || !idle()) return; const r = waiting; waiting = null; if (S.at !== A.sat && prog(S) >= prog(merge(JSON.parse(r.json)))) return touch(); adopt(r); home(); toast(t('acGot')); }
   function touch() { if (A && !timer && !inClaude()) timer = setTimeout(sync, 30000); } // at most one write every half minute
   const say = c => { if (/popup-closed|cancelled-popup|user-cancelled/.test(c)) return; toast(t(/popup-blocked/.test(c) ? 'acBlock' : /network|unavailable|timeout/.test(c) ? 'acNet' : 'acErr', c)); };
-  async function enter() {
-    try { await load(); await api.enter(); } catch (e) { box(); return say(e.code || e.message); }
+  async function enter() { try { await load(); await api.enter(); } catch (e) { box(); return say(e.code || e.message); } return settle(); }
+  const why = c => /invalid-credential|wrong-password|user-not-found|missing-password/.test(c) ? 'acBad' : /already-in-use/.test(c) ? 'acUsed' : /weak-password|password-does-not/.test(c) ? 'acWeak' : /email/.test(c) ? 'acMailX' : /too-many/.test(c) ? 'acMany' : /network|timeout/.test(c) ? 'acNet' : 'acErr';
+  const field = (id, label, type, auto) => `<label class="fld"><span>${label}</span><input id="${id}" type="${type}" autocomplete="${auto}" autocapitalize="none" spellcheck="false" ${type === 'email' ? 'inputmode="email"' : 'minlength="6"'}></label>`;
+  // e-mail and password, for people without a Google account; mistakes are told inside the window so nothing typed is lost
+  function mail(fresh, m0 = '') {
+    dialog(t(fresh ? 'acNew' : 'acMailIn'), `<form id="mf" novalidate>${field('mfM', t('acMail'), 'email', 'username')}${field('mfP', t('acPass'), 'password', fresh ? 'new-password' : 'current-password')}<button type="button" class="ver" data-eye data-stay>${t('acShow')}</button><p id="mfE" role="alert" hidden></p><button type="submit" hidden></button></form><button class="big" data-go data-stay>${t(fresh ? 'acNewGo' : 'acGo')}</button><button class="big line" data-sw>${t(fresh ? 'acHave' : 'acNew')}</button>${fresh ? '' : `<button class="ver" data-fg data-stay style="text-decoration:underline">${t('acForgot')}</button>`}`, 'c', null, {
+      x: box, sw: () => mail(!fresh, $('mfM').value), eye: b => { const p = $('mfP'), on = p.type === 'password'; p.type = on ? 'text' : 'password'; b.textContent = t(on ? 'acHide' : 'acShow'); },
+      go: async b => {
+        const m = $('mfM').value.trim(), p = $('mfP').value; if (!/^\S+@\S+\.\S+$/.test(m)) return tell('acMailX'); if (p.length < 6) return tell('acWeak');
+        hold(b); try { await load(); await (fresh ? api.mailNew(m, p) : api.mailIn(m, p)); } catch (e) { const c = e.code || e.message; if (b.isConnected) { free(b, t(fresh ? 'acNewGo' : 'acGo')); tell(why(c), c); } return; }
+        settle();
+      },
+      fg: async b => { const m = $('mfM').value.trim(); if (!/^\S+@\S+\.\S+$/.test(m)) return tell('acFirst'); hold(b); let k = 'acSent', c = m; try { await load(); await api.forgot(m); } catch (e) { c = e.code || ''; if (!/user-not-found/.test(c)) k = why(c); else c = m; } if (b.isConnected) { free(b, t('acForgot')); tell(k, c, k === 'acSent'); } }
+    });
+    const tell = (k, c, ok) => { const e = $('mfE'); e.hidden = false; e.textContent = t(k, c); e.className = ok ? 'okm' : ''; };
+    $('mfM').value = m0; $('mf').onsubmit = e => { e.preventDefault(); $('modal').querySelector('[data-go]').click(); };
+  }
+  async function settle() {
     const u = api.user(); dialog(t('save'), `<p class="mid">${t('acWait')}</p>`, 'c');
     try {
-      const r = await api.read(); note({ uid: u.uid, name: u.displayName || '', mail: u.email || '', at: 0, sat: -1 });
+      const r = await api.read(); note({ uid: u.uid, name: u.displayName || '', mail: u.email || '', at: 0, sat: -1, pw: u.providerData?.[0]?.providerId === 'password' ? 1 : 0 });
       const done = () => { box(); Snd.fx('gift'); toast(t('acOk')); refresh(); };
       if (!r) { await push(true); return done(); }
       const o = merge(JSON.parse(r.json)), blank = !S.at || (S.lv === 1 && S.str.best === 0);
@@ -44,12 +60,12 @@ const Acct = (() => {
   const hold = b => { $('modal').querySelectorAll('.bd0 button').forEach(x => x.disabled = true); b.textContent = t('acWait'); }, free = (b, l) => { $('modal').querySelectorAll('.bd0 button').forEach(x => x.disabled = false); b.classList.remove('okk'); b.textContent = l; };
   function box() {
     if (inClaude()) return dialog(t('save'), `<div class="art">${svg('-24 -24 48 48', IC.save)}</div><p>${t('acClaude')}</p><button class="big" data-x>${t('ok')}</button>`, 'c', settings);
-    if (!A) { load().catch(() => { }); return dialog(t('save'), `<p>${t('acWhy')}</p><button class="big goo" data-in><i class="fa-brands fa-google"></i><span>${t('acIn')}</span></button><button class="big line" data-c>${t('cancel')}</button>`, 'c', null, { in: () => enter(), c: settings }); }
-    dialog(t('save'), `<div class="acw">${avatarArt(S.av)}<div><b>${esc(A.name)}</b><small>${esc(A.mail)}</small></div></div><p class="mid">${err ? t('acLate') : t('acOn')}</p><button class="big" data-now data-stay>${t('acNow')}</button><button class="big line" data-out data-stay>${t('acOut')}</button><button class="ver" data-del style="text-decoration:underline">${t('acDel')}</button>`, 'c', null, {
+    if (!A) { load().catch(() => { }); return dialog(t('save'), `<p>${t('acWhy')}</p><button class="big goo" data-in><i class="fa-brands fa-google"></i><span>${t('acIn')}</span></button><button class="big goo" data-ml>${svg('-24 -24 48 48', '<path d="M-17 -11H17V12H-17Z M-17 -10L0 4L17 -10" fill="none" stroke="#8a5452" stroke-width="4" stroke-linejoin="round"/>', 'ic')}<span>${t('acMailIn')}</span></button><button class="big line" data-c>${t('cancel')}</button>`, 'c', null, { in: () => enter(), ml: () => mail(false), c: settings }); }
+    dialog(t('save'), `<div class="acw">${avatarArt(S.av)}<div>${A.name ? `<b>${esc(A.name)}</b>` : ''}<small>${esc(A.mail)}</small></div></div><p class="mid">${err ? t('acLate') : t('acOn')}</p><button class="big" data-now data-stay>${t('acNow')}</button><button class="big line" data-out data-stay>${t('acOut')}</button><button class="ver" data-del style="text-decoration:underline">${t('acDel')}</button>`, 'c', null, {
       x: settings, // the window stays open; the button itself tells what happens
       now: async b => { hold(b); await Promise.all([sync(), new Promise(r => setTimeout(r, 450))]); if (!b.isConnected) return; if (err) { say(err); return free(b, t('acNow')); } b.innerHTML = ic('check') + `<span>${t('acDone')}</span>`; b.classList.add('okk'); Snd.fx('x'); setTimeout(() => b.isConnected && free(b, t('acNow')), 1800); },
       out: async b => { hold(b); await sync(); drop(); settings(); toast(t('acBye')); },
-      del: () => dialog(t('acDel'), `<p>${t('acDelD')}</p><button class="big line" data-y data-stay>${t('acDelY')}</button><button class="big" data-c>${t('cancel')}</button>`, 'c', null, { c: box, y: async b => { hold(b); try { await load(); await api.erase(); note(null); settings(); toast(t('acGone')); } catch (e) { box(); say(e.code || e.message); } } })
+      del: () => dialog(t('acDel'), `<p>${t('acDelD')}</p>${A.pw ? `<form onsubmit="return false">${field('mfP', t('acPass'), 'password', 'current-password')}</form><p id="mfE" role="alert" hidden></p>` : ''}<button class="big line" data-y data-stay>${t('acDelY')}</button><button class="big" data-c>${t('cancel')}</button>`, 'c', null, { c: box, y: async b => { const pw = A.pw ? $('mfP').value : null; if (A.pw && !pw) { $('mfP').focus(); return; } hold(b); try { await load(); await api.erase(pw); note(null); settings(); toast(t('acGone')); } catch (e) { if (A?.pw && b.isConnected) { free(b, t('acDelY')); $('mfE').hidden = false; const k = why(e.code || ''); $('mfE').textContent = t(k === 'acBad' ? 'acBadP' : k, e.code); return; } box(); say(e.code || e.message); } } })
     });
   }
   // forget the account on this device; the saved copy stays in the account
