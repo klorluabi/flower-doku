@@ -7,7 +7,7 @@
 - 1000 hazır bölüm (5×5'ten 12×12'ye), bitince en zorları çevrilmiş hâlde yeniden gelir
 - Zor Günlük Görev, günlük seri, ipucu ve üç özel güç
 - Bahçe: sulama ve hasat, dükkân, albüm, çiçek melezleme, hayvanlar, hikâyeli ziyaretçiler, mini oyunlar, mevsimler ve gece
-- 6 dil: Türkçe, İngilizce, İspanyolca, Fransızca, Almanca, Rusça
+- 9 dil: Türkçe, İngilizce, İspanyolca, Fransızca, Almanca, Rusça, Portekizce, Japonca, Korece
 
 ## Çalıştırma
 
@@ -55,9 +55,8 @@ Kurallar `ads.js` dosyasının başındaki `ADS` içindedir: 10. seviyeden sonra
 ## Notlar
 
 - İlerleme tarayıcıda saklanır. Claude hesabına yedekleme yalnızca oyun Claude içinde açıldığında çalışır.
-- Hesap bağlama, geri bildirim, şartlar ve sosyal medya tuşları şimdilik bir şey yapmaz.
-- Ayarlar'daki sürüm yazısına 5 kez dokununca test menüsü açılır. Oyunu yayınlamadan önce kaldırılmalı (`game.js`, `tester`).
-- Sesli övgüler Kokoro-82M ses modeliyle üretildi (Apache 2.0).
+- Test menüsü oyunculara kapalıdır. Yapımcı siteyi bir kez `?test` ile açar, sonra Ayarlar'daki sürüm yazısına 5 kez dokunur.
+- Sesli övgüler Supertonic 3 ses modeliyle üretildi (BigScience Open RAIL-M).
 
 ## Music
 
