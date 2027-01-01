@@ -259,7 +259,7 @@ function streakScr() {
 
 /* ---------- dialogs ---------- */
 function dialog(title, body, cls = '', onX, acts = {}) {
-  const m = $('modal'), still = m.hidden ? '' : ' still'; m.hidden = false; m.innerHTML = `<div class="dlg${still}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}${acts.x ? `<button data-x aria-label="${t('close')}">${ic('x')}</button>` : ''}</h2><div class="bd0 ${cls}">${body}</div></div>`;
+  const m = $('modal'), still = m.hidden ? '' : ' still'; m.hidden = false; m.dataset.lv = acts.lv || 1; m.innerHTML = `<div class="dlg${still}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}${acts.x ? `<button data-x aria-label="${t('close')}">${ic('x')}</button>` : ''}</h2><div class="bd0 ${cls}">${body}</div></div>`;
   m.onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const k in acts) if (k in b.dataset) { Snd.fx('tap'); if (k !== 'keep' && !('stay' in b.dataset)) m.hidden = true; acts[k](b); return; } if ('x' in b.dataset) { Snd.fx('tap'); m.hidden = true; onX && onX(); } };
   return m;
 }
@@ -288,7 +288,7 @@ async function shareGame() {
   const text = t('shareT', S.lv); if (navigator.share) try { return await navigator.share({ title: 'Flower Doku', text, url: SITE }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + SITE); toast(t('copied')); } catch (e) { dialog(t('share'), `<p>${esc(text)}</p><p style="user-select:all;-webkit-user-select:all;word-break:break-all"><b>${SITE}</b></p><button class="big" data-x>${t('ok')}</button>`, 'c'); }
 }
-function langs() { dialog(t('language'), LANGS.map(([c, n]) => `<button class="big ${c === S.lang ? '' : 'line'}" data-s="${c}">${n}</button>`).join(''), '', undefined, { s: b => { S.lang = b.dataset.s; setLang(S.lang); save(); refresh(); settings(); }, x: settings }); }
+function langs() { dialog(t('language'), LANGS.map(([c, n]) => `<button class="big ${c === S.lang ? '' : 'line'}" data-s="${c}">${n}</button>`).join(''), '', undefined, { s: b => { S.lang = b.dataset.s; setLang(S.lang); save(); refresh(); settings(); }, x: settings, lv: 2 }); }
 
 const AV_SP = ['daisy', 'rose', 'sunflower', 'tulip', 'sakura', 'violet', 'hibiscus', 'cosmos', 'lotus', 'peony', 'petunia', 'gerbera'], AV_BG = ['#a9dcc0', '#ffe3b0', '#ffc9d6', '#c9d8ff', '#d9c8f5', '#ffd0b0', '#bfe9f2', '#f5f0c0'];
 function profile(d = { ...S.av, name: S.name, country: S.country }, tab = 0) {
