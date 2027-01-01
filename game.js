@@ -49,7 +49,13 @@ $('sBack').onclick = () => { Snd.fx('tap'); chain ? chain() : go('home'); };
 
 /* ---------- starting puzzles ---------- */
 const hash = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
-function levelPuzzle(n) { return n <= LEVELS.length ? Puzzle.unpack(LEVELS[n - 1]) : Puzzle.make(n % 5 === 1 ? 9 : 10, 900000 + n * 31); }
+// after the last level the hardest half comes round again, turned and mirrored so that it plays as new
+function levelPuzzle(n) {
+  const M = LEVELS.length; if (n <= M) return Puzzle.unpack(LEVELS[n - 1]);
+  const k = n - M - 1, half = M >> 1, p = Puzzle.unpack(LEVELS[half + k % half]), z = p.n, way = (k / half | 0) % 7 + 1, reg = [], sol = [];
+  for (let y = 0; y < z; y++) for (let x = 0; x < z; x++) { let a = x, b = y; if (way & 1) a = z - 1 - a; if (way & 2) b = z - 1 - b; if (way & 4) [a, b] = [b, a]; reg.push(p.reg[b * z + a]); if (p.sol[b] === a) sol[y] = x; }
+  return { n: z, reg, sol };
+}
 function dress(p, seed) { // give each colour region its own tile colour, flower kind and petal colour
   const r = Puzzle.rng(seed), n = p.n, near = new Set(); p.reg.forEach((g, i) => { for (const j of [i % n < n - 1 ? i + 1 : -1, i + n < n * n ? i + n : -1]) if (j >= 0 && p.reg[j] !== g) near.add(Math.min(g, p.reg[j]) * 20 + Math.max(g, p.reg[j])); });
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); let tiles, best = -1; // neighbours get clearly different colours
@@ -63,7 +69,7 @@ function setup(p, kind, key, seed) {
   const c = S.cur && S.cur[kind]; if (c && c.key === key && c.cell.length === G.cell.length) { G.cell = [...c.cell].map(Number); G.lives = c.lives; G.score = c.score; G.lost = c.lost || 0; G.help = c.help || 0; G.max = Math.max(G.max, G.lives); }
   mode = hintStep = note = null; go('game'); deal(); Snd.preload(['letsgo', 'nice', 'good', 'lovely', 'great', 'yay', 'lastone', 'oops', 'youdidit']);
 }
-function startLevel() { setup(levelPuzzle(S.lv), 'lv', 'b' + S.lv, S.lv * 7 + 3); unlockCheck(); }
+function startLevel() { setup(levelPuzzle(S.lv), 'lv', 'c' + S.lv, S.lv * 7 + 3); unlockCheck(); }
 function startDaily() { const d = dayStr(), h = hash(d); const a = DAILY[Math.round(new Date(d + 'T12:00Z') / 864e5) % DAILY.length].split(':'), num = s => [...s].map(c => c.charCodeAt(0) - 97); setup({ n: +a[0], reg: num(a[1]), sol: num(a[2]) }, 'day', d, h); }
 function keep() { S.cur = S.cur || {}; if (G.over) delete S.cur[G.kind]; else S.cur[G.kind] = { key: G.key, cell: G.cell.join(''), lives: G.lives, score: G.score, lost: G.lost, help: G.help }; save(); }
 function unlockCheck() {
@@ -235,7 +241,7 @@ function profile(d = { ...S.av, name: S.name, country: S.country }, tab = 0) {
 }
 /* hidden test menu: tap the version number five times */
 function tester() {
-  dialog(t('test'), `<div class="sel"><input id="tl" type="number" min="1" max="999" value="${S.lv}" aria-label="${t('level')}" style="flex:1;font:800 20px Nunito,sans-serif;border:0;background:none;color:inherit;min-height:46px"></div><button class="big" data-lv>${t('level')} →</button><button class="big line" data-day>+1 ${S.lang === 'tr' ? 'gün' : 'day'} (${dayStr()})</button><button class="big line" data-p>+5 ${t('hint')} / ${t('bouquet')} · +20 ${t('water')} · +300 ${t('pollen')}</button><button class="big line" data-g>+8 ${t('garden')}</button>`, '', undefined, { x: () => { }, lv: () => { S.lv = Math.max(1, Math.min(999, +$('tl').value | 0)); save(); go('home'); }, day: () => { S.off = (S.off || 0) + 1; save(); refresh(); tester(); }, p: () => { for (const k in S.pow) S.pow[k] += 5; S.water += 20; S.pollen += 300; if (S.breed) S.breed.left = 0; save(); refresh(); tester(); }, g: () => { for (let i = 0; i < 8; i++) gardenPrize(); save(); go('garden'); } });
+  dialog(t('test'), `<div class="sel"><input id="tl" type="number" min="1" max="9999" value="${S.lv}" aria-label="${t('level')}" style="flex:1;font:800 20px Nunito,sans-serif;border:0;background:none;color:inherit;min-height:46px"></div><button class="big" data-lv>${t('level')} →</button><button class="big line" data-day>+1 ${S.lang === 'tr' ? 'gün' : 'day'} (${dayStr()})</button><button class="big line" data-p>+5 ${t('hint')} / ${t('bouquet')} · +20 ${t('water')} · +300 ${t('pollen')}</button><button class="big line" data-g>+8 ${t('garden')}</button>`, '', undefined, { x: () => { }, lv: () => { S.lv = Math.max(1, Math.min(9999, +$('tl').value | 0)); save(); go('home'); }, day: () => { S.off = (S.off || 0) + 1; save(); refresh(); tester(); }, p: () => { for (const k in S.pow) S.pow[k] += 5; S.water += 20; S.pollen += 300; if (S.breed) S.breed.left = 0; save(); refresh(); tester(); }, g: () => { for (let i = 0; i < 8; i++) gardenPrize(); save(); go('garden'); } });
 }
 
 /* ---------- boot ---------- */

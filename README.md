@@ -4,7 +4,7 @@
 
 Çiçekli bir mantık bulmacası ve büyüyen bir bahçe. Her satıra, sütuna ve renge bir çiçek yerleştirilir; çiçekler birbirine değemez.
 
-- 200 hazır bölüm (5×5'ten 10×10'a), sonrası otomatik üretilir
+- 1000 hazır bölüm (5×5'ten 12×12'ye), bitince en zorları çevrilmiş hâlde yeniden gelir
 - Zor Günlük Görev, günlük seri, ipucu ve üç özel güç
 - Bahçe: sulama ve hasat, dükkân, albüm, çiçek melezleme, hayvanlar, hikâyeli ziyaretçiler, mini oyunlar, mevsimler ve gece
 - 6 dil: Türkçe, İngilizce, İspanyolca, Fransızca, Almanca, Rusça

@@ -121,8 +121,8 @@ const Puzzle = (() => {
   }
   const pack = p => p.n + ':' + p.reg.map(g => 'abcdefghijkl'[g]).join('');
   function unpack(s) {
-    const [n, t] = s.split(':'), N = +n, reg = [...t].map(c => c.charCodeAt(0) - 97);
-    return { n: N, reg, sol: otherSolution(N, reg, Array(N).fill(-1)) };
+    const [n, t, a] = s.split(':'), N = +n, num = q => [...q].map(c => c.charCodeAt(0) - 97), reg = num(t);
+    return { n: N, reg, sol: a ? num(a) : otherSolution(N, reg, Array(N).fill(-1)) };
   }
   return { rng, shuffle, grade, connectedWithout, nb4, make, pack, unpack, logicStep, attacks };
 })();
