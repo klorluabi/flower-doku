@@ -22,6 +22,7 @@ async function install() {
   Snd.fx('tap'); if (installer) { const i = installer; installer = null; i.prompt(); await i.userChoice.catch(() => { }); return home(); }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent); dialog(t('install'), `<div class="art"><img src="icons/icon-192.png" alt="" style="width:110px;border-radius:26px"></div><p>${t(ios ? 'instI' : 'instA')}</p><p style="font-size:14px;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere">${esc(location.href.split('#')[0])}</p><button class="big" data-cp>${t('copyL')}</button>`, 'c', undefined, { x: () => { }, cp: () => navigator.clipboard?.writeText(location.href.split('#')[0]).then(() => toast(t('copied')), () => { }) });
 }
+if (!$('insBtn')) { const b = document.createElement('button'); b.id = 'insBtn'; document.querySelector('#home nav').append(b); } // an older saved page may lack it
 $('insBtn').onclick = install;
 function home() {
   $('insBtn').hidden = !WEB(); $('insBtn').innerHTML = ic('down') + t('install');

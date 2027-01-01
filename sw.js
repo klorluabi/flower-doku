@@ -1,6 +1,6 @@
 // Flower Doku - keeps a copy of the game on the phone so it opens without internet.
 // Online, the newest files always win; the copy is only the fallback.
-const CACHE = 'flowerdoku-2';
+const CACHE = 'flowerdoku-4';
 const FILES = [
   './',
   'index.html',
@@ -52,6 +52,6 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promi
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return; const own = new URL(r.url).origin === location.origin;
   const keep = res => { if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); } return res; };
-  if (own) e.respondWith(fetch(r.mode === 'navigate' ? r : new Request(r, { cache: 'no-cache' })).then(keep).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || (r.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
+  if (own) e.respondWith(fetch(r.mode === 'navigate' ? new Request(r.url, { cache: 'no-cache', credentials: 'same-origin' }) : new Request(r, { cache: 'no-cache' })).then(keep).catch(() => caches.match(r).then(m => m || caches.match(r, { ignoreSearch: true })).then(m => m || (r.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
   else e.respondWith(caches.match(r).then(m => m || fetch(r).then(keep))); // fonts never change
 });
