@@ -1,0 +1,46 @@
+name: Android trial run
+on:
+  push:
+    branches: [android-test]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: cd android && ./gradlew --no-daemon -q :app:assembleDebug
+      - name: Start a phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          S=$ANDROID_HOME/cmdline-tools/latest/bin; I='system-images;android-34;google_apis_playstore;x86_64'
+          yes | $S/sdkmanager --install emulator platform-tools "$I" > /dev/null
+          echo no | $S/avdmanager create avd -n p -k "$I" -d pixel_6
+          nohup $ANDROID_HOME/emulator/emulator -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 > /tmp/emu.log 2>&1 &
+          A=$ANDROID_HOME/platform-tools/adb
+          timeout 400 $A wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          sleep 25; $A shell pm list packages | grep -i chrome; $A shell dumpsys package com.android.chrome | grep versionName | head -1
+      - name: Install and open
+        run: |
+          A=$ANDROID_HOME/platform-tools/adb; P=io.github.klorluabi.laledoku
+          $A install -r android/app/build/outputs/apk/debug/app-debug.apk
+          $A shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
+          $A shell am set-debug-app --persistent com.android.chrome || true
+          $A logcat -c
+          $A shell am start -W -n $P/com.google.androidbrowserhelper.trusted.LauncherActivity
+          pip install -q pillow --break-system-packages
+          for n in 1 2 3; do
+            sleep 22; $A exec-out screencap -p > s$n.png
+            python3 -c "from PIL import Image;i=Image.open('s$n.png').convert('RGB');i.thumbnail((340,760));i.save('s$n.jpg',quality=60)"
+            echo "SHOT$n:$(base64 -w0 s$n.jpg)"
+          done
+          echo ACT; $A shell dumpsys activity activities | grep -i "topResumed\|ResumedActivity" | head -5
+          echo LOG; $A logcat -d | grep -iE "AndroidRuntime|FATAL|laledoku|TWALauncher|TwaLauncher|digital ?asset|OriginVerifier" | tail -60 | cut -c1-260
