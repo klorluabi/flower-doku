@@ -263,6 +263,16 @@ setInterval(() => { if (scr === 'home' && S.lv > 21 && !gardenOpen() && $('modal
 // on its own website the game installs like an app and works offline (inside Claude this is not available)
 if (!window.claude && location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 linkCloud(() => { setLang(S.lang); if (scr === 'home' && $('modal').hidden) { applyPal(); home(); } });
+// while you think, the screen stays on until 3 minutes pass without a touch; after that the phone's own timer decides
+const AWAKE = 180000; let wake = null, waking = false, idleT = 0;
+const sleepOk = () => { clearTimeout(idleT); idleT = 0; const w = wake; wake = null; w?.release().catch(() => { }); };
+async function stayAwake() {
+  if (document.hidden || !navigator.wakeLock) return; clearTimeout(idleT); idleT = setTimeout(sleepOk, AWAKE); if (wake || waking) return; waking = true;
+  try { const w = await navigator.wakeLock.request('screen'); if (!idleT) w.release().catch(() => { }); else { wake = w; w.addEventListener('release', () => { if (wake === w) wake = null; }); } } catch (e) { } waking = false;
+}
+for (const k of ['pointerdown', 'keydown']) addEventListener(k, stayAwake, { capture: true, passive: true }); addEventListener('pointermove', () => { if (Date.now() - (stayAwake.t || 0) > 5000) { stayAwake.t = Date.now(); stayAwake(); } }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => document.hidden ? sleepOk() : stayAwake()); stayAwake();
+
 // a phone keeps an installed app alive for days, so the game asks the site for a newer build and reloads itself
 const BUILD = +(document.querySelector('meta[name=build]')?.content || 0); let asked = 0, newer = 0;
 async function checkBuild() {
