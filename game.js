@@ -27,8 +27,8 @@ $('insBtn').onclick = install;
 function home() {
   $('insBtn').hidden = !WEB(); $('insBtn').innerHTML = ic('down') + t('install');
   document.documentElement.lang = S.lang; $('turnT').textContent = t('upright');
-  $('avBtn').innerHTML = avatarArt(S.av); $('avBtn').setAttribute('aria-label', t('profile'));
-  $('stBtn').innerHTML = flowerIcon('sunflower', '#ffc93d', '#8a4a2a') + `<span>${streakNow()}</span>`; $('stBtn').setAttribute('aria-label', t('streak'));
+  $('avBtn').innerHTML = avatarArt(S.av) + `<b>${esc(S.name)}</b>`; $('avBtn').setAttribute('aria-label', t('profile'));
+  $('stBtn').innerHTML = flowerIcon('sunflower', '#ffc93d', '#8a4a2a') + `<span>${streakNow()}<small>${t('streak')}</small></span>`; $('stBtn').setAttribute('aria-label', t('streak'));
   $('setBtn').innerHTML = ic('gear'); $('setBtn').setAttribute('aria-label', t('settings'));
   const p = PALS[S.pal] || PALS.cream; $('logo').innerHTML = `<span>T${tulipU(S.pal === 'rose' ? '#ef5f86' : p[10])}LIP</span><span>D${flowerIcon('gerbera', p[9], '#ffe27a', 0)}KU</span>`;
   Island.draw();
@@ -169,7 +169,14 @@ function tryFlower(i) {
 /* one tap = X, two quick taps or a long press = flower, slide = paint or erase X */
 let P0 = null, lastTap = { i: -1, t: 0 };
 const cellAt = e => { const b = $('board').getBoundingClientRect(), k = (b.width - 12) / G.n, x = Math.floor((e.clientX - b.left - 6) / k), y = Math.floor((e.clientY - b.top - 6) / k); return x >= 0 && y >= 0 && x < G.n && y < G.n ? y * G.n + x : -1; };
-const setX = (i, v) => { if (i < 0 || G.cell[i] === 2 || G.cell[i] === v) return; if (G.tut && (G.tut.place != null || !G.tut.cells?.includes(i))) return; mark(i, G.cell[i]); G.cell[i] = v; paint(i); Snd.fx(v ? 'x' : 'un'); buzz(6); };
+const setX = (i, v) => { if (i < 0 || G.cell[i] === 2 || G.cell[i] === v) return; if (G.tut && (G.tut.place != null || !G.tut.cells?.includes(i))) return; mark(i, G.cell[i]); G.cell[i] = v; paint(i); Snd.fx(v ? 'x' : 'un'); buzz(6); if (v) bloomX(i); };
+// now and then an X on a right square makes a few little flowers pop out of it. Each square decides once, so tapping it again and again tells nothing.
+const STILL = matchMedia('(prefers-reduced-motion: reduce)');
+function bloomX(i) {
+  if (G.tut || G.over || isSol(i) || (G.bl ||= {})[i]) return; G.bl[i] = 1; const n = performance.now(); if (Math.random() > .2 || n - (G.blT || -1e4) < 1500 || STILL.matches) return; G.blT = n;
+  const b = $('board').getBoundingClientRect(), a = $('app').getBoundingClientRect(), k = (b.width - 12) / G.n, x = b.left - a.left + 6 + (i % G.n + .5) * k, y = b.top - a.top + 6 + ((i / G.n | 0) + .5) * k, m = 6 + Math.random() * 3 | 0;
+  for (let j = 0; j < m; j++) { const d = document.createElement('div'), c = pick(TINTS), w = (j + Math.random() * .7) / m * 6.283, r = 30 + Math.random() * 34, z = 13 + Math.random() * 11; d.className = 'popf'; d.innerHTML = j % 3 === 2 ? svg('-8 -8 16 16', P('M0 -7C6 -3 5 5 0 7C-5 5 -6 -3 0 -7Z', c[1], sh(c[1], -.25), 1)) : flowerIcon(pick(SPECIES), c[1], c[2], 0); d.style.cssText = `left:${x - z / 2}px;top:${y - z / 2}px;width:${z}px;--x:${(Math.cos(w) * r).toFixed(0)}px;--y:${(Math.sin(w) * r - 12).toFixed(0)}px;--r:${(Math.random() * 400 - 200).toFixed(0)}deg;animation-delay:${(j * 18)}ms`; $('app').append(d); setTimeout(() => d.remove(), 1300); }
+}
 $('board').addEventListener('pointerdown', e => {
   if (!G || G.over || G.busy || P0) return; const i = cellAt(e); if (i < 0) return; if (mode === 'bouquet') { mode = null; panel(); } if (mode) return aimed(i); clearHint(); if (note) { note = null; panel(); } try { $('board').setPointerCapture(e.pointerId); } catch (_) { }
   P0 = { id: e.pointerId, i, last: i, v: G.cell[i] === 1 && !G.tut ? 0 : 1, fl: G.cell[i] === 2, x: e.clientX, y: e.clientY, slid: false, hold: setTimeout(() => { if (P0 && !P0.slid && !P0.fl) { P0.done = true; tryFlower(i); } }, 520) };
