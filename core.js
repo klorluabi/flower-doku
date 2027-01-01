@@ -91,10 +91,14 @@ const Snd = (() => {
   // spoken cheers: short recordings in voice/, decoded once
   const lines = {}; let talking = null, talkT = 0;
   const load = k => lines[k] || (lines[k] = fetch('voice/' + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => { const c = ac || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100); c.decodeAudioData(b, y, n); })).catch(() => { delete lines[k]; return null; }));
-  async function say(k, wait = 0) { if (!S.opt.voice || !ctx()) return; const id = ++talkT, b = await load(k); if (!b || id !== talkT) return; try { talking?.stop(); } catch (e) { } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = 1.15; s.connect(g).connect(master); s.start(ac.currentTime + wait); talking = s; }
+  // every line was spoken two or three ways; the same recording never comes twice in a row
+  const TAKES = { nice: 3, good: 3, lovely: 3, great: 3, welldone: 2, sweet: 3, yay: 2, awesome: 3, amazing: 3, brilliant: 2, wonderful: 2, beautiful: 3, fantastic: 2, perfect: 3, incredible: 2, unstoppable: 2, oops: 3, careful: 2, almost: 2, lastone: 2, letsgo: 3, youdidit: 3, congrats: 2, flawless: 2, tryagain: 2 }, takes = k => Array.from({ length: TAKES[k] || 1 }, (_, i) => k + (i ? i + 1 : '')), ready = {}, lastTake = {};
+  const warm = k => takes(k).forEach(q => load(q).then(b => { if (b) ready[q] = 1; }));
+  const take = k => { const l = takes(k).filter(q => ready[q]), o = l.filter(q => q !== lastTake[k]); return lastTake[k] = o.length ? o[Math.random() * o.length | 0] : l[0] || k; };
+  async function say(k, wait = 0) { if (!S.opt.voice || !ctx()) return; const id = ++talkT, b = await load(take(k)); warm(k); if (!b || id !== talkT) return; try { talking?.stop(); } catch (e) { } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = 1.15; s.connect(g).connect(master); s.start(ac.currentTime + wait); talking = s; }
   const lay = (i, n) => S.opt.sound && (tone(330 * Math.pow(2, [0, 2, 4, 7, 9][i % 5] / 12 + (i / 5 | 0) / 2.2), 0, .13, 'triangle', .075), tone(1400 + i * 60, 0, .035, 'sine', .03));
   const hush = v => { if (ac) v ? ac.suspend() : ac.resume().catch(() => { }); };
-  return { hush, say, lay, line: load, preload: l => l.forEach(load), fx: k => S.opt.sound && fx[k](), mumble, music, wake: () => { ctx(); if (S.opt.music && !timer) music(); } };
+  return { hush, say, lay, line: load, preload: l => l.forEach(warm), fx: k => S.opt.sound && fx[k](), mumble, music, wake: () => { ctx(); if (S.opt.music && !timer) music(); } };
 })();
 addEventListener('pointerdown', () => Snd.wake(), { once: true });
 const buzz = p => { if (S.opt.vibe) try { navigator.vibrate?.(p); } catch (e) { } };
