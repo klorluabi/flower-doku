@@ -16,7 +16,7 @@ const PALS = {
   night: ['#2c2440', '#3a3054', '#3d3358', '#4b4069', '#e9dcf5', '#f6ecff', '#ffb86b', '#3a2440', '#f3d9ea', '#ff9ec4', '#ffd65c']
 };
 const VARS = ['bg', 'line', 'card', 'soft', 'ink', 'deep', 'main', 'mainT', 'logo', 'a1', 'a2'];
-const applyPal = () => { const p = PALS[S.pal] || PALS.cream; VARS.forEach((v, i) => document.documentElement.style.setProperty('--' + v, p[i])); document.body.style.colorScheme = S.pal === 'night' ? 'dark' : 'light'; };
+const applyPal = () => { const p = PALS[S.pal] || PALS.cream; VARS.forEach((v, i) => document.documentElement.style.setProperty('--' + v, p[i])); document.querySelector('meta[name=theme-color]')?.setAttribute('content', p[0]); document.body.style.colorScheme = S.pal === 'night' ? 'dark' : 'light'; };
 
 /* ---------- state ---------- */
 const navLang = (navigator.language || 'en').slice(0, 2);

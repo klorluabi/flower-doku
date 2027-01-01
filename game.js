@@ -229,5 +229,7 @@ function tester() {
 
 /* ---------- boot ---------- */
 applyPal(); home();
+// on its own website the game installs like an app and works offline (inside Claude this is not available)
+if (!window.claude && location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 linkCloud(() => { setLang(S.lang); if (scr === 'home' && $('modal').hidden) { applyPal(); home(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && scr === 'home') home(); });

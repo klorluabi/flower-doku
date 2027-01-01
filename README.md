@@ -1,5 +1,7 @@
 # Flower Doku
 
+**Oyna:** https://klorluabi.github.io/flower-doku/
+
 Çiçekli bir mantık bulmacası ve büyüyen bir bahçe. Her satıra, sütuna ve renge bir çiçek yerleştirilir; çiçekler birbirine değemez.
 
 - 200 hazır bölüm (5×5'ten 10×10'a), sonrası otomatik üretilir
@@ -32,6 +34,7 @@ Sonra tarayıcıda `http://localhost:8000` adresine git. `index.html` çift tık
 | `i18n.js`, `story.js` | Çeviriler ve hikâyeler |
 | `core.js` | Kayıt, renk paletleri, sesler |
 | `voice/` | Sesli övgüler |
+| `manifest.json`, `sw.js`, `icons/` | Telefona uygulama gibi kurulma ve internetsiz çalışma |
 
 ## Notlar
 
