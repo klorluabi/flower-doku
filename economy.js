@@ -32,6 +32,7 @@ function shopBox() {
 /* requests: three a day, puzzle goals from the visitors */
 const ASKS = { win: [[2, 12], [3, 17]], clean: [[1, 12], [2, 20]], solo: [[1, 12], [2, 20]], row: [[10, 12], [15, 17]], find: [[15, 10], [25, 17]], day: [[1, 25]], harv: [[1, 12]], water: [[4, 10], [6, 15]] };
 function asks() {
+  if (!gardenOpen()) return []; // no visitors before the garden opens
   const d = dayStr(), n = standing('teahouse') ? 4 : 3;
   if (!S.asks || S.asks.d !== d) { S.asks?.l.forEach(q => q.p >= q.n && !q.c && payAsk(q)); S.asks = { d, l: [] }; }
   while (S.asks.l.length < n) { const l = S.asks.l, kinds = Object.keys(ASKS).filter(k => !l.some(q => q.k === k) && (k !== 'day' || (S.lv > 21 && S.day !== d))), k = !l.length ? pick(['clean', 'win', 'solo']) : pick(kinds), [m, r] = pick(ASKS[k]), who = pick([0, 1, 2, 3, 4, 5].filter(i => !l.some(q => q.w === i))); l.push({ k, n: m, p: 0, r, w: who, c: 0, g: Math.random() < .35 ? 1 : 0 }); }
@@ -58,4 +59,4 @@ function earn(day, clean, solo) {
   const p = (day ? 20 : 5 + G.lives) + (standing('windmill') ? 2 : 0), w = day ? 2 : 1; S.pollen += p; S.water += w;
   breedStep(); track('win'); if (clean) track('clean'); if (solo) track('solo'); if (day) track('day'); return coin('pollen', '+' + p) + coin('drop', '+' + w);
 }
-const gardenNews = () => (S.breed && !S.breed.left) || asks().some(q => q.p >= q.n && !q.c) || (harvested() < HARVESTS && S.inv.some(i => i.bed != null && ripe(i)));
+const gardenNews = () => gardenOpen() && ( (S.breed && !S.breed.left) || asks().some(q => q.p >= q.n && !q.c) || (harvested() < HARVESTS && S.inv.some(i => i.bed != null && ripe(i))));

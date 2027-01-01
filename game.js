@@ -33,12 +33,17 @@ function home() {
   const p = PALS[S.pal] || PALS.cream; $('logo').innerHTML = `<span>FL${flowerIcon('cosmos', p[9], '#ffe27a', 0)}WER</span><span>D${flowerIcon('gerbera', p[10], '#ffe27a', 0)}KU</span>`;
   Island.draw();
   $('playBtn').textContent = t('level') + ' ' + S.lv; if (S.lang === 'tr') $('playBtn').textContent = S.lv + '. Seviye';
-  const lk = S.lv <= 21, dn = S.day === dayStr(); $('dayBtn').className = 'big' + (lk || dn ? ' off' : ''); $('dayBtn').innerHTML = (lk ? ic('lock') : dn ? ic('check') : '') + `<span>${t('daily')}</span>`;
-  $('garBtn').innerHTML = flowerIcon('tulip', '#ffb1cb', '#ffe27a') + `<span>${t('garden')}</span>${gardenNews() ? '<i class="dot"></i>' : ''}`;
+  const lk = S.lv <= 21, dn = S.day === dayStr(); $('dayBtn').className = 'big' + (lk || dn ? ' off' : ''); $('dayBtn').innerHTML = (lk ? ic('lock') : dn ? ic('check') : '') + `<span>${t('daily')}${lk ? `<small>${t('dailyLock')}</small>` : dn ? '<small id="dayLeft"></small>' : ''}</span>`; tick();
+  const gl = !gardenOpen(); $('garBtn').className = 'big ' + (gl ? 'off' : 'green'); $('garBtn').innerHTML = (gl ? ic('lock') : flowerIcon('tulip', '#ffb1cb', '#ffe27a')) + `<span>${t('garden')}${gl ? `<small>${t('dailyLock')}</small>` : ''}</span>${gardenNews() ? '<i class="dot"></i>' : ''}`;
 }
 $('playBtn').onclick = () => { Snd.fx('tap'); startLevel(); };
 $('dayBtn').onclick = () => { Snd.fx('tap'); if (S.lv <= 21) return toast(t('dailyLock')); if (S.day === dayStr()) return toast(t('dailyDone')); startDaily(); };
-$('garBtn').onclick = () => { Snd.fx('tap'); go('garden'); };
+$('garBtn').onclick = () => { Snd.fx('tap'); if (!gardenOpen()) return toast(t('dailyLock')); go('garden'); };
+// countdown to the next Daily Challenge (local midnight)
+function tick() { const e = $('dayLeft'); if (!e || scr !== 'home') return; const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), s = Math.max(0, Math.round((m - n) / 1000)), f = v => String(v).padStart(2, '0'); if (S.day !== dayStr()) return home(); e.textContent = t('nextDay', f(s / 3600 | 0) + ':' + f((s / 60 | 0) % 60) + ':' + f(s % 60)); }
+setInterval(tick, 1000);
+// the garden opens once, with everything collected on the way
+function openGarden() { S.gOpen = 1; save(); Snd.fx('gift'); confetti(); const bag = S.inv.filter(i => i.bed == null && i.x == null).length; dialog(t('gWait'), `<div class="art" style="width:200px">${svg('-176 -312 352 340', house(...S.house))}</div><p>${t('gWaitD')}</p><div class="pays">${coin('pollen', S.pollen)}${coin('drop', S.water)}</div><p class="mid">${t('things', bag)}</p><button class="big green" data-g>${t('gGo')}</button><button class="big line" data-c>${t('cont')}</button>`, 'c', null, { g: () => { chain = null; go('garden'); }, c: () => chain ? chain() : home() }); }
 $('stBtn').onclick = () => { Snd.fx('tap'); go('streak'); };
 $('setBtn').onclick = $('gSet').onclick = () => { Snd.fx('tap'); settings(); };
 $('avBtn').onclick = () => { Snd.fx('tap'); profile(); };
@@ -147,8 +152,8 @@ const endTap = e => {
 $('board').addEventListener('pointerup', endTap); $('board').addEventListener('pointercancel', endTap);
 
 /* ---------- helpers ---------- */
-function powers() { $('powers').innerHTML = POWERS.map(([k, l]) => isOpen(k) ? `<button class="pw" data-k="${k}" aria-label="${t(k)}">${POWER[k]()}<b>${S.pow[k]}</b></button>` : `<button class="pw lk" data-k="${k}" aria-label="${t(k)}">${POWER[k]()}<span>Lv.${l}</span><i>${ic('lock')}</i></button>`).join(''); }
-$('powers').onclick = e => { const b = e.target.closest('button'); if (!b || G.over || G.busy) return; const k = b.dataset.k; Snd.fx('tap'); if (!isOpen(k)) return toast(t(k) + ' · ' + t('unlockAt', POWERS.find(p => p[0] === k)[1])); if (S.pow[k] < 1) return toast(t('none')); clearHint(); if (k === 'hint') return hint(); mode = k; panel(); };
+function powers() { $('powers').innerHTML = POWERS.map(([k, l]) => isOpen(k) ? `<button class="pw" data-k="${k}" aria-label="${t(k)}">${POWER[k]()}<b${!S.pow[k] && Ads.on() && Ads.left() ? ` class="ad">${ic('play')}` : `>${S.pow[k]}`}</b></button>` : `<button class="pw lk" data-k="${k}" aria-label="${t(k)}">${POWER[k]()}<span>Lv.${l}</span><i>${ic('lock')}</i></button>`).join(''); }
+$('powers').onclick = e => { const b = e.target.closest('button'); if (!b || G.over || G.busy) return; const k = b.dataset.k; Snd.fx('tap'); if (!isOpen(k)) return toast(t(k) + ' · ' + t('unlockAt', POWERS.find(p => p[0] === k)[1])); if (S.pow[k] < 1) return Ads.offer(k); clearHint(); if (k === 'hint') return hint(); mode = k; panel(); };
 const spend = k => { S.pow[k]--; G.help++; powers(); };
 function panel() {
   const el = $('panel'), show = mode || hintStep || note; el.hidden = !show; $('powers').hidden = !!show; if (!show) return;
@@ -181,16 +186,20 @@ function bouquet() { mode = null; spend('bouquet'); lightArea(nextArea()); Snd.f
 /* ---------- winning, streak, rewards ---------- */
 function confetti() { for (let i = 0; i < 26; i++) { const d = document.createElement('div'); d.className = 'conf'; const c = pick(TINTS); d.innerHTML = flowerIcon(pick(SPECIES), c[1], c[2], 0); d.style.cssText = `left:${Math.random() * 96}%;top:-40px;animation-duration:${1.8 + Math.random() * 1.8}s;animation-delay:${Math.random() * .7}s`; $('app').append(d); setTimeout(() => d.remove(), 4600); } }
 function win() {
-  G.over = true; G.score += G.lives * 100; S.total += G.score; keep(); info(); const day = G.kind === 'day', q = [], got = earn(day, !G.lost, !G.help);
-  if (day) { S.day = G.key; const k = pick(POWERS.map(p => p[0]).filter(isOpen)); S.pow[k]++; q.push(() => prize(t('won'), POWER[k](), t(k) + ' ×1', t(k === 'hint' ? 'daily' : k + 'D'))); } else S.lv++;
+  const done = S.lv; G.over = true; G.score += G.lives * 100; S.total += G.score; keep(); info(); const day = G.kind === 'day', q = [], got = earn(day, !G.lost, !G.help);
+  if (day) { S.day = G.key; const k = pick(POWERS.map(p => p[0]).filter(isOpen)); S.pow[k]++; q.push(() => prize(t('won'), POWER[k](), t(k) + ' ×1', t(k === 'hint' ? 'daily' : k + 'D'))); } else {
+    if (!gardenOpen() && S.lv < 21 && S.lv % 5 === 0) { S.pow.hint++; q.push(() => prize(t('hintGift'), POWER.hint(), t('hint') + ' ×1', '')); }
+    S.lv++;
+  }
   if (S.str.last !== dayStr()) {
     S.str.cur = streakNow() + 1; S.str.last = dayStr(); S.str.best = Math.max(S.str.best, S.str.cur); q.push(() => go('streak'));
-    if (S.str.cur % 2 === 0) { const r = gardenPrize(); q.push(() => prize(t('gardenGift'), itemSvg(r), itemName(r), '', true)); }
+    if (S.str.cur % 2 === 0) { const r = gardenPrize(); if (gardenOpen()) q.push(() => prize(t('gardenGift'), itemSvg(r), itemName(r), '', true)); }
     if (S.str.cur % 7 === 0) { S.gifts++; q.push(() => prize(t('week'), svg('-24 -24 48 48', IC.gift), '', t('weekD'))); }
   }
+  if (S.lv > 21 && !gardenOpen()) q.push(openGarden);
   save(); setTimeout(() => { Snd.fx('win'); buzz([20, 40, 20, 40, 60]); confetti(); Snd.say(!G.lost && !G.help ? pick(['flawless', 'perfect']) : pick(['youdidit', 'congrats']), .5); }, 350);
   const after = fin => { const f = q.shift(); if (f) { after.fin = fin; chain = () => after(fin); f(); } else { chain = null; fin(); } };
-  setTimeout(() => dialog(t('win'), `<div class="art" style="width:230px;height:130px">${svg('-120 -60 240 124', G.look.slice(0, 5).map((l, i) => T(`translate(${-88 + i * 44} ${[14, -8, -18, -8, 14][i]}) scale(${i === 2 ? .8 : .6})`, leaf2('#7cc37c') + head(l.sp, l.a, l.b))).join(''))}</div><h3 style="font-size:24px">${t('score')}: ${G.score}</h3><div class="pays">${got}</div><button class="big" data-n>${t(day ? 'cont' : 'next')}</button>${day ? '' : `<button class="big line" data-h>${t('home')}</button>`}`, 'c', null, { n: () => after(day ? () => go('home') : startLevel), h: () => after(() => go('home')) }), 1300);
+  setTimeout(() => dialog(t('win'), `<div class="art" style="width:230px;height:130px">${svg('-120 -60 240 124', G.look.slice(0, 5).map((l, i) => T(`translate(${-88 + i * 44} ${[14, -8, -18, -8, 14][i]}) scale(${i === 2 ? .8 : .6})`, leaf2('#7cc37c') + head(l.sp, l.a, l.b))).join(''))}</div><h3 style="font-size:24px">${t('score')}: ${G.score}</h3>${gardenOpen() ? `<div class="pays">${got}</div>` : ''}<button class="big" data-n>${t(day ? 'cont' : 'next')}</button>${day ? '' : `<button class="big line" data-h>${t('home')}</button>`}`, 'c', null, { n: async () => { await Ads.between(done); after(day ? () => go('home') : startLevel); }, h: async () => { await Ads.between(done); after(() => go('home')); } }), 1300);
 }
 let chain = null;
 function gardenPrize() { const r = Math.random(), k = r < .6 ? 'flower' : r < .78 ? 'furniture' : r < .88 ? 'tree' : r < .94 ? 'building' : 'fountain', o = CATALOG.filter(c => c.k === k), nw = o.filter(c => !S.inv.some(i => i.t === c.t && (c.k === 'flower' ? i.tint === c.tint : i.c[0] === c.c[0]))); return addItem(pick(nw.length ? nw : o)); }
@@ -241,11 +250,12 @@ function profile(d = { ...S.av, name: S.name, country: S.country }, tab = 0) {
 }
 /* hidden test menu: tap the version number five times */
 function tester() {
-  dialog(t('test'), `<div class="sel"><input id="tl" type="number" min="1" max="9999" value="${S.lv}" aria-label="${t('level')}" style="flex:1;font:800 20px Nunito,sans-serif;border:0;background:none;color:inherit;min-height:46px"></div><button class="big" data-lv>${t('level')} →</button><button class="big line" data-day>+1 ${S.lang === 'tr' ? 'gün' : 'day'} (${dayStr()})</button><button class="big line" data-p>+5 ${t('hint')} / ${t('bouquet')} · +20 ${t('water')} · +300 ${t('pollen')}</button><button class="big line" data-g>+8 ${t('garden')}</button>`, '', undefined, { x: () => { }, lv: () => { S.lv = Math.max(1, Math.min(9999, +$('tl').value | 0)); save(); go('home'); }, day: () => { S.off = (S.off || 0) + 1; save(); refresh(); tester(); }, p: () => { for (const k in S.pow) S.pow[k] += 5; S.water += 20; S.pollen += 300; if (S.breed) S.breed.left = 0; save(); refresh(); tester(); }, g: () => { for (let i = 0; i < 8; i++) gardenPrize(); save(); go('garden'); } });
+  dialog(t('test'), `<div class="sel"><input id="tl" type="number" min="1" max="9999" value="${S.lv}" aria-label="${t('level')}" style="flex:1;font:800 20px Nunito,sans-serif;border:0;background:none;color:inherit;min-height:46px"></div><button class="big" data-lv>${t('level')} →</button><button class="big line" data-day>+1 ${S.lang === 'tr' ? 'gün' : 'day'} (${dayStr()})</button><button class="big line" data-p>+5 ${t('hint')} / ${t('bouquet')} · +20 ${t('water')} · +300 ${t('pollen')}</button><button class="big line" data-g>+8 ${t('garden')}</button><button class="big line" data-ad>${t('adSample')}: ${t(S.adTest ? 'on' : 'off')}</button><button class="big line" data-nw>${S.lang === 'tr' ? 'Yeni oyuncu gibi başlat' : 'Start as a new player'}</button>`, '', undefined, { ad: () => { S.adTest = S.adTest ? 0 : 1; save(); refresh(); tester(); }, nw: () => { dialog(t('test'), `<p>${S.lang === 'tr' ? 'Bu cihazdaki bütün ilerleme silinir. Emin misin?' : 'This deletes all progress on this device. Are you sure?'}</p><button class="big line" data-y>${S.lang === 'tr' ? 'Evet, sil' : 'Yes, delete'}</button><button class="big" data-c>${t('cancel')}</button>`, 'c', undefined, { y: () => { const l = S.lang; S = merge({}); S.lang = l; save(); setLang(l); applyPal(); go('home'); }, c: () => tester() }); }, x: () => { }, lv: () => { S.lv = Math.max(1, Math.min(9999, +$('tl').value | 0)); save(); go('home'); }, day: () => { S.off = (S.off || 0) + 1; save(); refresh(); tester(); }, p: () => { for (const k in S.pow) S.pow[k] += 5; S.water += 20; S.pollen += 300; if (S.breed) S.breed.left = 0; save(); refresh(); tester(); }, g: () => { for (let i = 0; i < 8; i++) gardenPrize(); save(); S.gOpen = 1; go('garden'); } });
 }
 
 /* ---------- boot ---------- */
 applyPal(); home();
+setInterval(() => { if (scr === 'home' && S.lv > 21 && !gardenOpen() && $('modal').hidden && !chain && !Loader.busy()) openGarden(); }, 700);
 // on its own website the game installs like an app and works offline (inside Claude this is not available)
 if (!window.claude && location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 linkCloud(() => { setLang(S.lang); if (scr === 'home' && $('modal').hidden) { applyPal(); home(); } });

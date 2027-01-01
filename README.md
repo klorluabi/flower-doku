@@ -34,9 +34,23 @@ Sonra tarayıcıda `http://localhost:8000` adresine git. `index.html` çift tık
 | `i18n.js`, `story.js` | Çeviriler ve hikâyeler |
 | `loader.js` | Çiçekli yüklenme ekranı |
 | `island.js` | Ana ekrandaki canlı ada ve süzülen çiçekler |
+| `ads.js` | Mağaza sürümündeki reklamların kuralları |
 | `core.js` | Kayıt, renk paletleri, sesler |
 | `voice/` | Sesli övgüler |
 | `manifest.json`, `sw.js`, `icons/` | Telefona uygulama gibi kurulma ve internetsiz çalışma |
+
+## Reklamlar
+
+Web sitesinde ve Claude içinde reklam yoktur. Mağaza sürümünü saran uygulama şu nesneyi sağladığında reklamlar açılır:
+
+```js
+window.FlowerAds = {
+  interstitial: () => Promise,          // geçiş reklamı kapanınca biter
+  rewarded: () => Promise<boolean>      // reklam sonuna kadar izlendiyse true
+};
+```
+
+Kurallar `ads.js` dosyasının başındaki `ADS` içindedir: 10. seviyeden sonra, 2 bölümde 1 (`every: 1` yapılırsa her bölümden sonra), iki reklam arası en az 75 saniye, ödüllü reklamla günde en çok 5 özellik.
 
 ## Notlar
 

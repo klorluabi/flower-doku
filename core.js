@@ -24,7 +24,7 @@ const fresh = () => ({
   at: 0, lv: 1, total: 0, lang: LANGS.some(l => l[0] === navLang) ? navLang : 'en', country: ((navigator.language || '').split('-')[1] || (navLang === 'tr' ? 'TR' : 'US')).slice(0, 2).toUpperCase(),
   name: Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPRSTUVYZ23456789'[Math.random() * 29 | 0]).join(''),
   av: { sp: 'daisy', a: '#fffaf2', b: '#ffc94a', bg: '#a9dcc0', face: 'smile', frame: 0 }, pal: 'cream', opt: { music: false, sound: true, voice: true, vibe: true },
-  pow: { hint: 5, black: 0, white: 0, bouquet: 0 }, unl: [], str: { cur: 0, best: 0, last: '' }, gifts: 0, day: '', off: 0, cur: null, zones: 1, nid: 20, water: 6, pollen: 60, harv: { d: '', n: 0 }, wellD: '', robD: '', asks: null, shop: null, album: [], row: 0, sky: { s: 'auto', h: 'auto' }, pets: {}, fr: {}, rare: {}, tales: [], breed: null, pity: 0, mini: { d: '', n: {}, best: {} }, gh: 0, lunaD: '', house: ['#fff0cf', '#d8648f', '#8d6bb0'],
+  pow: { hint: 5, black: 0, white: 0, bouquet: 0 }, unl: [], str: { cur: 0, best: 0, last: '' }, gifts: 0, day: '', off: 0, cur: null, zones: 1, nid: 20, water: 6, pollen: 60, harv: { d: '', n: 0 }, wellD: '', robD: '', asks: null, shop: null, album: [], row: 0, sky: { s: 'auto', h: 'auto' }, pets: {}, fr: {}, rare: {}, tales: [], breed: null, pity: 0, mini: { d: '', n: {}, best: {} }, gh: 0, lunaD: '', gOpen: 0, ads: { d: '', n: 0, r: 0 }, adTest: 0, house: ['#fff0cf', '#d8648f', '#8d6bb0'],
   inv: [
     { id: 1, k: 'fountain', t: 'tiered', c: ['#f7ecdc', '#74d3e6', '#ff9ec4'], x: 650, y: 800 }, { id: 2, k: 'furniture', t: 'bench', c: ['#f2a7bd', '#fff0c9'], x: 915, y: 712 }, { id: 3, k: 'building', t: 'well', c: ['#fff0cf', '#d8648f', '#8d6bb0'], x: 330, y: 345 },
     { id: 5, k: 'tree', t: 'topiary', c: ['#8fd3a5', '#b98560'], x: 1010, y: 350 },
@@ -32,6 +32,7 @@ const fresh = () => ({
     { id: 9, k: 'flower', t: 'rose', c: ['#ef5a5f', '#ffd65c'], tint: 'red' }, { id: 10, k: 'flower', t: 'sunflower', c: ['#ffd64a', '#f39a35'], tint: 'yellow' }].map(i => ({ s: 1, f: 0, ...i }))
 });
 const merge = o => { const d = fresh(); for (const k in o) if (k in d) d[k] = (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k])) ? { ...d[k], ...o[k] } : o[k];
+  if (o.at && o.gOpen === undefined) d.gOpen = 1; // people who already had the garden keep it
   // older saves kept one flower per hole; now one flower kind fills a whole bed
   const used = new Set(d.inv.filter(i => i.bed != null).map(i => i.bed)); d.inv.forEach(i => { if (i.slot == null) return; const b = i.slot >> 3; delete i.slot; if (!used.has(b)) { used.add(b); i.bed = b; } });
   d.inv = d.inv.filter(i => !(i.id === 4 && i.t === 'lamp')); // the starter lamp was dropped once the garden got its own lights
@@ -63,6 +64,7 @@ async function linkCloud(onNewer) {
   } catch (e) { }
 }
 const dayStr = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add + (S.off || 0)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const gardenOpen = () => !!S.gOpen; // new players get the garden after level 21
 const streakNow = () => S.str.last === dayStr() || S.str.last === dayStr(-1) ? S.str.cur : 0;
 
 /* ---------- sound ---------- */
@@ -86,7 +88,8 @@ const Snd = (() => {
   const load = k => lines[k] || (lines[k] = fetch('voice/' + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => { const c = ac || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100); c.decodeAudioData(b, y, n); })).catch(() => { delete lines[k]; return null; }));
   async function say(k, wait = 0) { if (!S.opt.voice || !ctx()) return; const id = ++talkT, b = await load(k); if (!b || id !== talkT) return; try { talking?.stop(); } catch (e) { } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = 1.15; s.connect(g).connect(master); s.start(ac.currentTime + wait); talking = s; }
   const lay = (i, n) => S.opt.sound && (tone(330 * Math.pow(2, [0, 2, 4, 7, 9][i % 5] / 12 + (i / 5 | 0) / 2.2), 0, .13, 'triangle', .075), tone(1400 + i * 60, 0, .035, 'sine', .03));
-  return { say, lay, line: load, preload: l => l.forEach(load), fx: k => S.opt.sound && fx[k](), mumble, music, wake: () => { ctx(); if (S.opt.music && !timer) music(); } };
+  const hush = v => { if (ac) v ? ac.suspend() : ac.resume().catch(() => { }); };
+  return { hush, say, lay, line: load, preload: l => l.forEach(load), fx: k => S.opt.sound && fx[k](), mumble, music, wake: () => { ctx(); if (S.opt.music && !timer) music(); } };
 })();
 addEventListener('pointerdown', () => Snd.wake(), { once: true });
 const buzz = p => { if (S.opt.vibe) try { navigator.vibrate?.(p); } catch (e) { } };
