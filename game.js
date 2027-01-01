@@ -106,9 +106,9 @@ const fitRO = new ResizeObserver(fit); fitRO.observe($('mid'));
 function paint(i) { const v = G.cell[i]; G.el[i].innerHTML = v === 1 ? X : v === 2 ? live(G.look[G.reg[i]]) : ''; if (v === 2) G.el[i].style.setProperty('--d', -(i * 7 % 60) / 10 + 's'); }
 function info() {
   $('gSc').textContent = G.score; $('lives').innerHTML = Array.from({ length: G.max }, (_, i) => svg('-24 -24 48 48', IC.butterfly, i >= G.lives ? 'gone' : '')).join(''); $('lives').setAttribute('aria-label', G.lives + '/' + G.max);
-  // top bar: a found colour shows its flower on a full tile with a tick, a missing one is only a small plain square
+  // top bar: a found colour shows its flower, a missing one is only a small plain square
   const got = G.look.map((l, g) => G.cell.some((v, i) => v === 2 && G.reg[i] === g)), fresh = got.findIndex((v, g) => v && G.seen && !G.seen[g]); G.seen = got;
-  $('tray').innerHTML = G.look.map((l, g) => got[g] ? svg('-52 -52 104 104', R(-50, -50, 100, 100, 24, l.bg) + C(0, 0, 44, '#fff').replace('<circle', '<circle opacity=".55"') + T('scale(.92)', head(l.sp, l.a, l.b)) + C(33, 33, 19, '#2fa84f', '#fff', 5) + L('M24 33L31 40L43 26', '#fff', 6.5), 'on' + (g === fresh ? ' new' : '')) : svg('-52 -52 104 104', R(-25, -25, 50, 50, 13, l.bg, sh(l.bg, -.22), 4), 'miss')).join('');
+  $('tray').innerHTML = G.look.map((l, g) => got[g] ? svg('-50 -50 100 100', leaf2('#7cc37c') + head(l.sp, l.a, l.b), 'on' + (g === fresh ? ' new' : '')) : svg('-52 -52 104 104', R(-25, -25, 50, 50, 13, l.bg, sh(l.bg, -.22), 4), 'miss')).join('');
 }
 const isSol = i => G.sol[i / G.n | 0] === i % G.n, flowersOn = () => G.cell.map((v, i) => v === 2 ? i : -1).filter(i => i >= 0);
 // spoken and floating cheers grow with the run of correct flowers in this puzzle
