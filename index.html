@@ -5,7 +5,7 @@
 <title>Flower Doku</title>
 <meta name="claude:search" content="Flower Doku is a cozy flower logic puzzle game: place one flower in every row, column and colour region without any touching, like Queens or Star Battle, with 1000 graded levels, a hard daily challenge, streaks and six languages. Its large pastel garden changes with seasons and night; players water beds, cross rare flowers, befriend visitors and animals, shop, fill an album and play mini games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="build" content="14">
+<meta name="build" content="15">
 <meta name="theme-color" content="#f7f2ee">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/brands.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/fontawesome.min.css">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <style>
@@ -27,7 +27,7 @@
 #load.bye{background:none;pointer-events:none}#load.bye div{opacity:0}@keyframes ldspin{to{transform:rotate(360deg)}}@keyframes ldin{0%{opacity:0;transform:translateY(9px)}}
 </style>
 <div id="load"><canvas></canvas><div class="ldn" aria-hidden="true"><span>FL<i><svg viewBox="-50 -50 100 100"><g fill="#97a7fa" stroke="#6473cf" stroke-width="4"><ellipse cy="-27" rx="15" ry="21"/><ellipse cy="-27" rx="15" ry="21" transform="rotate(60)"/><ellipse cy="-27" rx="15" ry="21" transform="rotate(120)"/><ellipse cy="-27" rx="15" ry="21" transform="rotate(180)"/><ellipse cy="-27" rx="15" ry="21" transform="rotate(240)"/><ellipse cy="-27" rx="15" ry="21" transform="rotate(300)"/></g><circle r="13" fill="#ffe27a" stroke="#c98a2a" stroke-width="4"/></svg></i>WER</span><span>D<i><svg viewBox="-50 -50 100 100"><g fill="#f7922b" stroke="#b8621a" stroke-width="4"><ellipse cy="-27" rx="17" ry="21"/><ellipse cy="-27" rx="17" ry="21" transform="rotate(72)"/><ellipse cy="-27" rx="17" ry="21" transform="rotate(144)"/><ellipse cy="-27" rx="17" ry="21" transform="rotate(216)"/><ellipse cy="-27" rx="17" ry="21" transform="rotate(288)"/></g><circle r="13" fill="#ffe27a" stroke="#c98a2a" stroke-width="4"/></svg></i>KU</span></div><div class="st" role="progressbar" aria-label="Flower Doku" aria-valuemin="0" aria-valuemax="100"><b>0%</b><small></small><p class="in"></p></div></div>
-<script src="loader.js?v=14"></script>
+<script src="loader.js?v=15"></script>
 <div id="turn"><div><svg viewBox="-50 -60 100 120"><rect x="-32" y="-54" width="64" height="108" rx="12" fill="#fffdf8" stroke="#8a5452" stroke-width="6"/><g fill="#ff9ec4" stroke="#c9608c" stroke-width="2.5"><circle cy="-15" r="11"/><circle cx="14" cy="-5" r="11"/><circle cx="9" cy="12" r="11"/><circle cx="-9" cy="12" r="11"/><circle cx="-14" cy="-5" r="11"/></g><circle r="9" fill="#ffe27a" stroke="#c98a2a" stroke-width="2.5"/></svg><span id="turnT"></span></div></div>
 <main id="app">
   <section id="home" class="scr on">
@@ -39,7 +39,7 @@
   </section>
   <section id="game" class="scr">
     <header class="top"><button id="gBack" class="rnd"></button><div class="stat"><span id="gLvL"></span><b id="gLv"></b></div><div class="stat"><span id="gScL"></span><b id="gSc">0</b></div><button id="gSet" class="rnd"></button></header>
-    <div id="lives" class="pill"></div>
+    <div class="lrow"><div id="lives" class="pill"></div><button id="gUndo" class="rnd"></button></div>
     <div id="rules"></div>
     <div id="mid"><div id="tray"></div><div id="board"></div><p id="coach"></p></div>
     <div id="panel" hidden></div>
@@ -65,19 +65,19 @@
   <div id="modal" hidden></div>
   <div id="toast" role="status"></div>
 </main>
-<script defer src="puzzle.js?v=14"></script>
-<script defer src="levels.js?v=14"></script>
-<script defer src="daily.js?v=14"></script>
-<script defer src="i18n.js?v=14"></script>
-<script defer src="art.js?v=14"></script>
-<script defer src="art2.js?v=14"></script>
-<script defer src="story.js?v=14"></script>
-<script defer src="core.js?v=14"></script>
-<script defer src="economy.js?v=14"></script>
-<script defer src="life.js?v=14"></script>
-<script defer src="garden.js?v=14"></script>
-<script defer src="island.js?v=14"></script>
-<script defer src="ads.js?v=14"></script>
-<script defer src="game.js?v=14"></script>
+<script defer src="puzzle.js?v=15"></script>
+<script defer src="levels.js?v=15"></script>
+<script defer src="daily.js?v=15"></script>
+<script defer src="i18n.js?v=15"></script>
+<script defer src="art.js?v=15"></script>
+<script defer src="art2.js?v=15"></script>
+<script defer src="story.js?v=15"></script>
+<script defer src="core.js?v=15"></script>
+<script defer src="economy.js?v=15"></script>
+<script defer src="life.js?v=15"></script>
+<script defer src="garden.js?v=15"></script>
+<script defer src="island.js?v=15"></script>
+<script defer src="ads.js?v=15"></script>
+<script defer src="game.js?v=15"></script>
 </body>
 </html>

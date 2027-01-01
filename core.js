@@ -23,8 +23,8 @@ const navLang = (navigator.language || 'en').slice(0, 2);
 const fresh = () => ({
   at: 0, lv: 1, total: 0, lang: LANGS.some(l => l[0] === navLang) ? navLang : 'en', country: ((navigator.language || '').split('-')[1] || (navLang === 'tr' ? 'TR' : 'US')).slice(0, 2).toUpperCase(),
   name: Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPRSTUVYZ23456789'[Math.random() * 29 | 0]).join(''),
-  av: { sp: 'daisy', a: '#fffaf2', b: '#ffc94a', bg: '#a9dcc0', face: 'smile', frame: 0 }, pal: 'cream', opt: { music: false, sound: true, voice: true, vibe: true },
-  pow: { hint: 5, black: 0, white: 0, bouquet: 0 }, unl: [], str: { cur: 0, best: 0, last: '' }, gifts: 0, day: '', off: 0, cur: null, zones: 1, nid: 20, water: 6, pollen: 60, harv: { d: '', n: 0 }, wellD: '', robD: '', asks: null, shop: null, album: [], row: 0, sky: { s: 'auto', h: 'auto' }, pets: {}, fr: {}, rare: {}, tales: [], breed: null, pity: 0, mini: { d: '', n: {}, best: {} }, gh: 0, lunaD: '', gOpen: 0, ads: { d: '', n: 0, r: 0 }, adTest: 0, house: ['#fff0cf', '#d8648f', '#8d6bb0'],
+  av: { sp: 'daisy', a: '#fffaf2', b: '#ffc94a', bg: '#a9dcc0', face: 'smile', frame: 0 }, pal: 'cream', opt: { music: false, sound: true, voice: true, vibe: true, lines: false },
+  pow: { hint: 5, black: 0, white: 0, bouquet: 0 }, unl: [], str: { cur: 0, best: 0, last: '' }, gifts: 0, day: '', off: 0, cur: null, zones: 1, nid: 20, water: 6, pollen: 60, harv: { d: '', n: 0 }, wellD: '', robD: '', asks: null, shop: null, album: [], row: 0, sky: { s: 'auto', h: 'auto' }, pets: {}, fr: {}, rare: {}, tales: [], breed: null, pity: 0, mini: { d: '', n: {}, best: {} }, gh: 0, lunaD: '', gOpen: 0, gStep: 4, gDay: '', gLv: 0, tut: 0, lvv: 5, ads: { d: '', n: 0, r: 0 }, adTest: 0, house: ['#fff0cf', '#d8648f', '#8d6bb0'],
   inv: [
     { id: 1, k: 'fountain', t: 'tiered', c: ['#f7ecdc', '#74d3e6', '#ff9ec4'], x: 650, y: 800 }, { id: 2, k: 'furniture', t: 'bench', c: ['#f2a7bd', '#fff0c9'], x: 915, y: 712 }, { id: 3, k: 'building', t: 'well', c: ['#fff0cf', '#d8648f', '#8d6bb0'], x: 330, y: 345 },
     { id: 5, k: 'tree', t: 'topiary', c: ['#8fd3a5', '#b98560'], x: 1010, y: 350 },
@@ -33,6 +33,7 @@ const fresh = () => ({
 });
 const merge = o => { const d = fresh(); for (const k in o) if (k in d) d[k] = (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k])) ? { ...d[k], ...o[k] } : o[k];
   if (o.at && o.gOpen === undefined) d.gOpen = 1; // people who already had the garden keep it
+  if ((o.lvv || 0) < 5) { d.lvv = 5; if (d.cur && d.lv > 100) delete d.cur.lv; } // the boards after level 100 were replaced, so a half-finished one starts over
   // older saves kept one flower per hole; now one flower kind fills a whole bed
   const used = new Set(d.inv.filter(i => i.bed != null).map(i => i.bed)); d.inv.forEach(i => { if (i.slot == null) return; const b = i.slot >> 3; delete i.slot; if (!used.has(b)) { used.add(b); i.bed = b; } });
   d.inv = d.inv.filter(i => !(i.id === 4 && i.t === 'lamp')); // the starter lamp was dropped once the garden got its own lights
@@ -65,6 +66,9 @@ async function linkCloud(onNewer) {
 }
 const dayStr = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add + (S.off || 0)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const gardenOpen = () => !!S.gOpen; // new players get the garden after level 21
+// the parts of the garden arrive one by one: each new day, or after 4 more levels (people who already had everything keep it)
+const GSTEP = { gShop: 0, gSera: 1, gAlb: 1, gPals: 2, gPlay: 3 }, gHas = id => !(id in GSTEP) || S.gStep > GSTEP[id];
+function gStepUp() { if (S.gStep >= 4 || (S.gDay === dayStr() && S.lv < S.gLv + 4)) return -1; S.gDay = dayStr(); S.gLv = S.lv; S.gStep++; save(); return S.gStep - 1; }
 const streakNow = () => S.str.last === dayStr() || S.str.last === dayStr(-1) ? S.str.cur : 0;
 
 /* ---------- sound ---------- */

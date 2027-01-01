@@ -43,7 +43,7 @@ $('garBtn').onclick = () => { Snd.fx('tap'); if (!gardenOpen()) return toast(t('
 function tick() { const e = $('dayLeft'); if (!e || scr !== 'home') return; const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), s = Math.max(0, Math.round((m - n) / 1000)), f = v => String(v).padStart(2, '0'); if (S.day !== dayStr()) return home(); e.textContent = t('nextDay', f(s / 3600 | 0) + ':' + f((s / 60 | 0) % 60) + ':' + f(s % 60)); }
 setInterval(tick, 1000);
 // the garden opens once, with everything collected on the way
-function openGarden() { S.gOpen = 1; save(); Snd.fx('gift'); confetti(); const bag = S.inv.filter(i => i.bed == null && i.x == null).length; dialog(t('gWait'), `<div class="art" style="width:200px">${svg('-176 -312 352 340', house(...S.house))}</div><p>${t('gWaitD')}</p><div class="pays">${coin('pollen', S.pollen)}${coin('drop', S.water)}</div><p class="mid">${t('things', bag)}</p><button class="big green" data-g>${t('gGo')}</button><button class="big line" data-c>${t('cont')}</button>`, 'c', null, { g: () => { chain = null; go('garden'); }, c: () => chain ? chain() : home() }); }
+function openGarden() { S.gOpen = 1; S.gStep = 0; S.gDay = dayStr(); S.gLv = S.lv; save(); Snd.fx('gift'); confetti(); const bag = S.inv.filter(i => i.bed == null && i.x == null).length; dialog(t('gWait'), `<div class="art" style="width:200px">${svg('-176 -312 352 340', house(...S.house))}</div><p>${t('gWaitD')}</p><div class="pays">${coin('pollen', S.pollen)}${coin('drop', S.water)}</div><p class="mid">${t('things', bag)}</p><button class="big green" data-g>${t('gGo')}</button><button class="big line" data-c>${t('cont')}</button>`, 'c', null, { g: () => { chain = null; go('garden'); }, c: () => chain ? chain() : home() }); }
 $('stBtn').onclick = () => { Snd.fx('tap'); go('streak'); };
 $('setBtn').onclick = $('gSet').onclick = () => { Snd.fx('tap'); settings(); };
 $('avBtn').onclick = () => { Snd.fx('tap'); profile(); };
@@ -70,12 +70,13 @@ const day3 = k => k === 'day' && standing('beehive') ? 4 : 3;
 function setup(p, kind, key, seed) {
   G = { ...p, kind, key, cell: Array(p.n * p.n).fill(0), lives: day3(kind), max: day3(kind), lost: 0, help: 0, score: 0, t0: Date.now(), look: dress(p, seed), over: false };
   const c = S.cur && S.cur[kind]; if (c && c.key === key && c.cell.length === G.cell.length) { G.cell = [...c.cell].map(Number); G.lives = c.lives; G.score = c.score; G.lost = c.lost || 0; G.help = c.help || 0; G.max = Math.max(G.max, G.lives); }
-  const gv = kind === 'lv' ? GIVEN[+key.slice(1) - 1] : ''; if (gv && gv !== '-') { const y = gv.charCodeAt(0) - 97; G.given = y * p.n + p.sol[y]; G.cell[G.given] = 2; }
-  mode = hintStep = note = null; go('game'); deal(); Snd.preload(['letsgo', 'nice', 'good', 'lovely', 'great', 'yay', 'lastone', 'oops', 'youdidit']);
+  const gv = kind !== 'day' ? GIVEN[+key.slice(1) - 1] : ''; if (gv && gv !== '-') { const y = gv.charCodeAt(0) - 97; G.given = y * p.n + p.sol[y]; G.cell[G.given] = 2; }
+  G.undo = []; if (kind === 'tut' || (key === 'c1' && S.lv === 1 && !S.tut && G.given != null && flowersOn().length < 2)) G.tut = { wait: 1 }; mode = hintStep = note = null; go('game'); deal(); Snd.preload(['letsgo', 'nice', 'good', 'lovely', 'great', 'yay', 'lastone', 'oops', 'youdidit']);
 }
 function startLevel() { setup(levelPuzzle(S.lv), 'lv', 'c' + S.lv, S.lv * 7 + 3); unlockCheck(); }
+function startTut() { setup(levelPuzzle(1), 'tut', 't1', 10); }
 function startDaily() { const d = dayStr(), h = hash(d); const a = DAILY[Math.round(new Date(d + 'T12:00Z') / 864e5) % DAILY.length].split(':'), num = s => [...s].map(c => c.charCodeAt(0) - 97); setup({ n: +a[0], reg: num(a[1]), sol: num(a[2]) }, 'day', d, h); }
-function keep() { S.cur = S.cur || {}; if (G.over) delete S.cur[G.kind]; else S.cur[G.kind] = { key: G.key, cell: G.cell.join(''), lives: G.lives, score: G.score, lost: G.lost, help: G.help }; save(); }
+function keep() { if (G.kind === 'tut') return; S.cur = S.cur || {}; if (G.over) delete S.cur[G.kind]; else S.cur[G.kind] = { key: G.key, cell: G.cell.join(''), lives: G.lives, score: G.score, lost: G.lost, help: G.help }; save(); }
 function unlockCheck() {
   for (const [k, l] of POWERS) if (k !== 'hint' && S.lv >= l && !S.unl.includes(k)) {
     S.unl.push(k); S.pow[k] += 3; save(); Snd.fx('gift');
@@ -94,12 +95,44 @@ const miniF = (s, l) => s.replace('</svg>', l.map(([x, y, sp, c]) => T(`translat
 function drawGame() {
   if (!G) return; const n = G.n;
   $('gBack').innerHTML = ic('back'); $('gBack').setAttribute('aria-label', t('home')); $('gSet').innerHTML = ic('gear'); $('gSet').setAttribute('aria-label', t('settings'));
-  $('gLvL').textContent = G.kind === 'day' ? t('daily') : t('level'); $('gLv').textContent = G.kind === 'day' ? new Intl.DateTimeFormat(S.lang, { day: 'numeric', month: 'short' }).format(new Date(G.key + 'T12:00')) : S.lv; $('gScL').textContent = t('score');
+  $('gLvL').textContent = G.kind === 'day' ? t('daily') : t('level'); $('gLv').textContent = G.kind === 'day' ? new Intl.DateTimeFormat(S.lang, { day: 'numeric', month: 'short' }).format(new Date(G.key + 'T12:00')) : G.kind === 'tut' ? 1 : S.lv; $('gScL').textContent = t('score');
   $('rules').innerHTML = `<div>${miniF(mini([0, 1, 1, 1, 1, 3, 3, 3, 2]), [[0, 0, 'daisy', '#fff'], [2, 2, 'rose', '#ef5a5f']])}<span>${t('rule1')}</span></div><div>${miniF(mini([2, 1, 2, 1, 0, 1, 2, 1, 2]), [[1, 1, 'daisy', '#fff']])}<span>${t('rule2')}</span></div><div>${miniF(mini([1, 1, 1, 1, 0, 1, 1, 1, 1]), [[1, 1, 'daisy', '#fff']])}<span>${t('rule3')}</span></div>`;
   $('board').classList.toggle('tiny', n > 10); $('game').classList.toggle('hard', n > 10); $('board').style.gridTemplateColumns = `repeat(${n},1fr)`; $('board').style.gridTemplateRows = `repeat(${n},1fr)`;
-  $('board').innerHTML = G.reg.map((g, i) => `<div class="cell" style="background:${G.look[g].bg}" data-i="${i}"></div>`).join(''); G.el = [...$('board').children]; G.cell.forEach((v, i) => v && paint(i)); if (G.area != null) lightArea(G.area);
+  $('board').innerHTML = G.reg.map((g, i) => `<div class="cell" style="background:${G.look[g].bg}" data-i="${i}"></div>`).join(''); G.el = [...$('board').children]; regionLines(); G.cell.forEach((v, i) => v && paint(i)); if (G.area != null) lightArea(G.area);
   if (G.given != null) G.el[G.given].classList.add('given');
-  $('coach').textContent = G.kind === 'lv' && S.lv < 4 ? t('coach') + (G.given != null ? ' ' + t('givenD') : '') : ''; info(); powers(); panel(); fit();
+  $('coach').textContent = G.kind === 'lv' && S.lv < 4 && !G.tut ? t('coach') + (G.given != null ? ' ' + t('givenD') : '') : ''; info(); powers(); panel(); undoBtn(); if (G.tut && !G.tut.wait) tutShow(); fit();
+}
+// optional bold lines along the borders of the colour regions
+function regionLines() {
+  $('board').querySelector('.rl')?.remove(); if (!S.opt.lines) return; const n = G.n; let d = `M0 0H${n}V${n}H0Z`;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = G.reg[y * n + x]; if (x < n - 1 && a !== G.reg[y * n + x + 1]) d += `M${x + 1} ${y}v1`; if (y < n - 1 && a !== G.reg[(y + 1) * n + x]) d += `M${x} ${y + 1}h1`; }
+  $('board').insertAdjacentHTML('beforeend', svg(`0 0 ${n} ${n}`, `<path d="${d}" fill="none" stroke="#4b3038" stroke-width="${n > 10 ? .13 : .1}" stroke-linecap="round" stroke-linejoin="round"/>`, 'rl'));
+}
+// undo takes back the last X's (one tap or one slide); flowers and lives stay
+function undoBtn() { const b = $('gUndo'); b.innerHTML = ic('undo'); b.setAttribute('aria-label', t('undo')); b.hidden = !!G.tut; b.disabled = G.over || !G.undo.length; }
+const mark = (i, was) => { if (P0) (P0.log = P0.log || []).push([i, was]); };
+const logged = l => { if (l?.length) { G.undo.push(l); if (G.undo.length > 60) G.undo.shift(); } undoBtn(); };
+$('gUndo').onclick = () => { if (!G || G.over || G.busy || P0) return; clearHint(); let hit = false; while (!hit && G.undo.length) for (const [i, was] of G.undo.pop().reverse()) if (G.cell[i] !== 2 && G.cell[i] !== was) { G.cell[i] = was; paint(i); hit = true; } if (hit) { Snd.fx('un'); buzz(8); keep(); } lastTap = { i: -1, t: 0 }; undoBtn(); };
+
+/* ---------- guided first puzzle ---------- */
+const HAND = svg('0 0 54 60', '<path d="M15 27V9a5.5 5.5 0 0 1 11 0V25l3-1a5 5 0 0 1 6 2a5 5 0 0 1 7 2.500a5 5 0 0 1 6 4.500V43C48 52 42 57 33 57H29C22 57 18 53 14 47L6 36C3 31 9 27 13 31L15 33Z" fill="#fffdf8" stroke="#8a5452" stroke-width="3" stroke-linejoin="round"/>');
+function tutNext() {
+  if (!G.tut) return; const n = G.n, g = G.given, y = g / n | 0, x = g % n, all = G.cell.map((_, i) => i), open = f => all.filter(i => !G.cell[i] && f(i / n | 0, i % n, i));
+  const sets = [(r) => r === y, (r, c) => c === x, (r, c) => Math.abs(r - y) < 2 && Math.abs(c - x) < 2, (r, c, i) => G.reg[i] === G.reg[g]];
+  let k = 0, l = []; for (; k < 4; k++) if ((l = open(sets[k])).length) break;
+  let msg = k < 4 ? t('tu' + k) : '', place = null;
+  if (k === 4) { const s = Puzzle.logicStep(n, G.reg, G.cell.map(v => v ? 0 : 1), flowersOn()) || deep(); if (s.place != null) { place = s.place; l = [place]; msg = t('tu4'); } else { l = s.elim; msg = t('h_' + (s.t === 'fit' ? 'fit_' + s.a + s.b : s.t), s.count); } }
+  G.tut = { cells: l, place, msg }; tutShow();
+}
+function tutShow() {
+  const q = G.tut, b = $('board'), n = G.n; b.classList.add('tut'); G.el.forEach((e, i) => e.classList.toggle('now', q.cells.includes(i))); $('hand')?.remove(); panel(); undoBtn();
+  const a = q.cells.find(i => !G.cell[i]) ?? q.cells[0], z = q.cells[q.cells.length - 1], P = i => [(i % n + .5) / n * 100, ((i / n | 0) + .5) / n * 100], line = (a / n | 0) === (z / n | 0) || a % n === z % n, [x, y] = P(a), [u, v] = P(line ? z : a), w = b.clientWidth / 100;
+  b.insertAdjacentHTML('beforeend', `<div id="hand" class="${q.place == null && a !== z && line ? 'sl' : 'tp'}" style="left:${x}%;top:${y}%;--hx:${(u - x) * w}px;--hy:${(v - y) * w}px">${HAND}</div>`); fit();
+}
+function tutEnd(done) {
+  const re = G.kind === 'tut'; G.tut = null; G.undo = []; S.tut = 1; save(); $('hand')?.remove(); $('board').classList.remove('tut'); G.el.forEach(e => e.classList.remove('now'));
+  if (re) { if (!done) return go('home'); panel(); return setTimeout(() => dialog(t('howto'), `<div class="art">${POWER.hint()}</div><p>${t('tuEnd')}</p><button class="big" data-h>${t('ok')}</button>`, 'c', () => go('home'), { h: () => go('home') }), 900); }
+  if (done) { note = t('tuEnd'); noteI = 'hint'; } $('coach').textContent = done ? '' : t('coach') + ' ' + t('givenD'); panel(); undoBtn(); fit();
 }
 function fit() { if (scr !== 'game') return; const m = $('mid'), h = m.clientHeight - $('tray').offsetHeight - ($('coach').textContent ? $('coach').offsetHeight : 0) - 16; $('board').style.setProperty('--bs', Math.max(190, h) + 'px'); }
 const fitRO = new ResizeObserver(fit); fitRO.observe($('mid'));
@@ -124,13 +157,14 @@ function cheer(i) {
 function deal() {
   const n = G.n, step = Math.min(75, 950 / (2 * n - 1)), me = G; G.busy = true; $('board').classList.add('deal'); G.el.forEach((e, i) => e.style.setProperty('--w', (i % n + n - 1 - (i / n | 0)) * step + 'ms'));
   for (let k = 0; k < 2 * n - 1; k++) setTimeout(() => { if (G === me && scr === 'game') { Snd.lay(k, n); if (k % 4 === 0) buzz(5); } }, k * step + 60);
-  setTimeout(() => { if (G !== me) return; G.busy = false; $('board').classList.remove('deal'); if (scr === 'game' && $('modal').hidden) Snd.say('letsgo'); }, (2 * n - 1) * step + 430);
+  setTimeout(() => { if (G !== me) return; G.busy = false; $('board').classList.remove('deal'); if (G.tut) tutNext(); if (scr === 'game' && $('modal').hidden) Snd.say('letsgo'); }, (2 * n - 1) * step + 430);
 }
 function place(i, helped) {
   G.cell[i] = 2; paint(i); Snd.fx('flower'); buzz(18); if (!helped) G.score += 100 + Math.max(0, 75 - ((Date.now() - (G.tl || G.t0)) / 1000 | 0) * 3); G.tl = Date.now(); if (!helped) { S.row++; track('find'); track('row', S.row, true); }
   if (!helped) cheer(i); clearArea(); info(); if (flowersOn().length === G.n) win(); else keep();
 }
 function tryFlower(i) {
+  if (G.tut) { if (i !== G.tut.place) return; place(i, true); cheer(i); return tutEnd(true); }
   if (G.over || G.cell[i] === 2) return; if (isSol(i)) return place(i);
   G.cell[i] = 1; paint(i); G.lives--; G.lost++; S.row = 0; asks().forEach(q => { if (q.k === 'row' && q.p < q.n) q.p = 0; }); const e = G.el[i]; e.classList.add('bad'); setTimeout(() => e.classList.remove('bad'), 450); G.run = 0; Snd.fx('bad'); Snd.say(G.lives <= 0 ? 'tryagain' : G.lives === 1 ? 'careful' : pick(['oops', 'almost']), .15); buzz([40, 40, 60]); info(); toast(t('wrong'));
   if (G.lives <= 0) { G.over = true; keep(); setTimeout(() => dialog(t('lose'), `<div class="art">${svg('-24 -24 48 48', IC.butterfly)}</div><button class="big" data-r>${t('retry')}</button><button class="big line" data-h>${t('home')}</button>`, 'c', null, { r: () => { S.cur && delete S.cur[G.kind]; G.kind === 'day' ? startDaily() : startLevel(); }, h: () => go('home') }), 600); } else keep();
@@ -138,31 +172,34 @@ function tryFlower(i) {
 /* one tap = X, two quick taps or a long press = flower, slide = paint or erase X */
 let P0 = null, lastTap = { i: -1, t: 0 };
 const cellAt = e => { const b = $('board').getBoundingClientRect(), k = (b.width - 12) / G.n, x = Math.floor((e.clientX - b.left - 6) / k), y = Math.floor((e.clientY - b.top - 6) / k); return x >= 0 && y >= 0 && x < G.n && y < G.n ? y * G.n + x : -1; };
-const setX = (i, v) => { if (i < 0 || G.cell[i] === 2 || G.cell[i] === v) return; G.cell[i] = v; paint(i); Snd.fx(v ? 'x' : 'un'); buzz(6); };
+const setX = (i, v) => { if (i < 0 || G.cell[i] === 2 || G.cell[i] === v) return; if (G.tut && (G.tut.place != null || !G.tut.cells?.includes(i))) return; mark(i, G.cell[i]); G.cell[i] = v; paint(i); Snd.fx(v ? 'x' : 'un'); buzz(6); };
 $('board').addEventListener('pointerdown', e => {
   if (!G || G.over || G.busy || P0) return; const i = cellAt(e); if (i < 0) return; if (mode === 'bouquet') { mode = null; panel(); } if (mode) return aimed(i); clearHint(); if (note) { note = null; panel(); } try { $('board').setPointerCapture(e.pointerId); } catch (_) { }
-  P0 = { id: e.pointerId, i, last: i, v: G.cell[i] === 1 ? 0 : 1, fl: G.cell[i] === 2, x: e.clientX, y: e.clientY, slid: false, hold: setTimeout(() => { if (P0 && !P0.slid && !P0.fl) { P0.done = true; tryFlower(i); } }, 520) };
+  P0 = { id: e.pointerId, i, last: i, v: G.cell[i] === 1 && !G.tut ? 0 : 1, fl: G.cell[i] === 2, x: e.clientX, y: e.clientY, slid: false, hold: setTimeout(() => { if (P0 && !P0.slid && !P0.fl) { P0.done = true; tryFlower(i); } }, 520) };
 });
 $('board').addEventListener('pointermove', e => {
   if (!P0 || P0.id !== e.pointerId || P0.done) return;
   for (const q of (e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e])) { const n = Math.ceil(Math.hypot(q.clientX - P0.x, q.clientY - P0.y) / 8) || 1; for (let k = 1; k <= n; k++) { const i = cellAt({ clientX: P0.x + (q.clientX - P0.x) * k / n, clientY: P0.y + (q.clientY - P0.y) * k / n }); if (i >= 0 && i !== P0.last) { if (!P0.slid) { P0.slid = true; clearTimeout(P0.hold); setX(P0.i, P0.v); } setX(i, P0.v); P0.last = i; } } P0.x = q.clientX; P0.y = q.clientY; }
 });
 const endTap = e => {
-  if (!P0 || P0.id !== e.pointerId) return; const p = P0; P0 = null; clearTimeout(p.hold); if (p.done) return; if (p.slid) { keep(); return; } if (p.fl || e.type === 'pointercancel') return;
-  const n = performance.now(); if (lastTap.i === p.i && n - lastTap.t < 330) { lastTap = { i: -1, t: 0 }; return tryFlower(p.i); } lastTap = { i: p.i, t: n }; setX(p.i, p.v); keep();
+  if (!P0 || P0.id !== e.pointerId) return; const p = P0; P0 = null; clearTimeout(p.hold); if (p.done) return; if (p.slid) { logged(p.log); keep(); tutCheck(); return; } if (p.fl || e.type === 'pointercancel') return;
+  const n = performance.now(); if (lastTap.i === p.i && n - lastTap.t < 330) { lastTap = { i: -1, t: 0 }; if (G.undo.at(-1)?.length === 1 && G.undo.at(-1)[0][0] === p.i) G.undo.pop(); tryFlower(p.i); if (G) undoBtn(); return; } lastTap = { i: p.i, t: n }; P0 = p; setX(p.i, p.v); P0 = null; logged(p.log); keep(); tutCheck();
 };
+const tutCheck = () => { if (G.tut?.cells && G.tut.place == null && G.tut.cells.every(i => G.cell[i])) { Snd.fx('flower'); tutNext(); } };
 $('board').addEventListener('pointerup', endTap); $('board').addEventListener('pointercancel', endTap);
 
 /* ---------- helpers ---------- */
+let noteI = 'bouquet';
 function powers() { $('powers').innerHTML = POWERS.map(([k, l]) => isOpen(k) ? `<div class="pwb"><button class="pw" data-k="${k}" aria-label="${t(k)}">${POWER[k]()}<b>${S.pow[k]}</b></button>${Ads.on() && Ads.left() ? `<button class="adp" data-ad="${k}" aria-label="${t('adWatch')}: ${t(k)} +1">${ic('play')}+1</button>` : ''}</div>` : `<button class="pw lk" data-k="${k}" aria-label="${t(k)}">${POWER[k]()}<span>Lv.${l}</span><i>${ic('lock')}</i></button>`).join(''); }
 $('powers').onclick = e => { const b = e.target.closest('button'); if (!b || G.over || G.busy) return; if (b.dataset.ad) { Snd.fx('tap'); return Ads.offer(b.dataset.ad); } const k = b.dataset.k; Snd.fx('tap'); if (!isOpen(k)) return toast(t(k) + ' · ' + t('unlockAt', POWERS.find(p => p[0] === k)[1])); if (S.pow[k] < 1) return Ads.offer(k); clearHint(); if (k === 'hint') return hint(); mode = k; panel(); };
 const spend = k => { S.pow[k]--; G.help++; powers(); };
 function panel() {
-  const el = $('panel'), show = mode || hintStep || note; el.hidden = !show; $('powers').hidden = !!show; if (!show) return;
-  const [i, m, b] = hintStep ? ['hint', hintStep.msg, `<button class="sm" data-a="ok">${t('apply')}</button>`] : mode ? [mode, t(mode + 'D'), `<button class="sm alt" data-a="no">${t('cancel')}</button>` + (mode === 'bouquet' ? `<button class="sm" data-a="use">${t('use')}</button>` : `<button class="sm" data-a="rnd">${ic('dice')}${t('random')}</button>`)] : ['bouquet', note, `<button class="sm" data-a="fine">${t('ok')}</button>`];
+  const el = $('panel'), show = mode || hintStep || note || G.tut?.msg; el.hidden = !show; $('powers').hidden = !!show; if (!show) return;
+  if (G.tut) { el.innerHTML = `<div class="hd">${POWER.hint()}<p>${G.tut.msg}</p></div><div class="row"><button class="sm alt" data-a="skip">${t('skip')}</button></div>`; return; }
+  const [i, m, b] = hintStep ? ['hint', hintStep.msg, `<button class="sm" data-a="ok">${t('apply')}</button>`] : mode ? [mode, t(mode + 'D'), `<button class="sm alt" data-a="no">${t('cancel')}</button>` + (mode === 'bouquet' ? `<button class="sm" data-a="use">${t('use')}</button>` : `<button class="sm" data-a="rnd">${ic('dice')}${t('random')}</button>`)] : [noteI, note, `<button class="sm" data-a="fine">${t('ok')}</button>`];
   el.innerHTML = `<div class="hd">${POWER[i]()}<p>${m}</p></div><div class="row">${b}</div>`;
 }
-$('panel').onclick = e => { const a = e.target.closest('button')?.dataset.a; if (!a) return; Snd.fx('tap'); if (a === 'ok') { const h = hintStep; clearHint(); doStep(h); } if (a === 'use') bouquet(); if (a === 'fine') { note = null; panel(); } if (a === 'no') { mode = null; panel(); } if (a === 'rnd') aimed(-1); };
+$('panel').onclick = e => { const a = e.target.closest('button')?.dataset.a; if (!a) return; Snd.fx('tap'); if (a === 'skip') return tutEnd(false); if (a === 'ok') { const h = hintStep; clearHint(); doStep(h); } if (a === 'use') bouquet(); if (a === 'fine') { note = null; panel(); } if (a === 'no') { mode = null; panel(); } if (a === 'rnd') aimed(-1); };
 function clearHint() { if (!hintStep) return; hintStep = null; G.el.forEach(e => e.classList.remove('dim', 'glow', 'mark')); panel(); }
 const need = i => G.cell[i] !== 2 && isSol(i);
 // what the player can still consider possible; wrong X's are ignored so advice is always true
@@ -176,14 +213,14 @@ const lightArea = a => { G.area = a; G.el.forEach((e, i) => e.classList.toggle('
 function show(st, msg) { hintStep = { ...st, msg }; const hot = new Set(st.src), mk = new Set(st.elim || [st.place]); G.el.forEach((e, i) => { e.classList.toggle('glow', hot.has(i)); e.classList.toggle('mark', mk.has(i)); e.classList.toggle('dim', !hot.has(i) && !mk.has(i)); }); panel(); }
 function tell(s) { const k = s.t === 'one' ? 'h_one_' + s.k : s.t === 'fit' ? 'h_fit_' + s.a + s.b : 'h_' + s.t; show(s, t(k, s.count)); }
 function hint() { spend('hint'); tell(nextStep()); keep(); }
-function doStep(s) { if (s.elim) { s.elim.forEach((i, k) => setTimeout(() => { if (!G.cell[i]) { G.cell[i] = 1; paint(i); if (k % 2 === 0) Snd.fx('x'); } if (k === s.elim.length - 1) { keep(); if (s.more && !G.over && !hintStep) tell(nextStep()); } }, k * Math.min(45, 700 / s.elim.length))); } else place(s.place, true); }
+function doStep(s) { if (s.elim) { logged(s.elim.filter(i => !G.cell[i]).map(i => [i, 0])); s.elim.forEach((i, k) => setTimeout(() => { if (!G.cell[i]) { G.cell[i] = 1; paint(i); if (k % 2 === 0) Snd.fx('x'); } if (k === s.elim.length - 1) { keep(); if (s.more && !G.over && !hintStep) tell(nextStep()); } }, k * Math.min(45, 700 / s.elim.length))); } else place(s.place, true); }
 function aimed(i) {
   const m = mode, left = G.cell.map((_, k) => k).filter(need); let l;
   if (m === 'black') l = [i < 0 ? pick(left) : left.find(k => G.reg[k] === G.reg[i])];
   else l = i < 0 ? Puzzle.shuffle([...left], Math.random).slice(0, 2) : left.filter(k => (k / G.n | 0) === (i / G.n | 0) || G.reg[k] === G.reg[i]);
   l = l.filter(k => k != null); if (!l.length) return; mode = null; spend(m); panel(); l.forEach((k, j) => setTimeout(() => { if (G.over || G.cell[k] === 2) return; place(k, true); }, j * 420));
 }
-function bouquet() { mode = null; spend('bouquet'); lightArea(nextArea()); Snd.fx('gift'); note = t('bqArea'); panel(); keep(); }
+function bouquet() { mode = null; spend('bouquet'); lightArea(nextArea()); Snd.fx('gift'); note = t('bqArea'); noteI = 'bouquet'; panel(); keep(); }
 
 /* ---------- winning, streak, rewards ---------- */
 function confetti() { for (let i = 0; i < 26; i++) { const d = document.createElement('div'); d.className = 'conf'; const c = pick(TINTS); d.innerHTML = flowerIcon(pick(SPECIES), c[1], c[2], 0); d.style.cssText = `left:${Math.random() * 96}%;top:-40px;animation-duration:${1.8 + Math.random() * 1.8}s;animation-delay:${Math.random() * .7}s`; $('app').append(d); setTimeout(() => d.remove(), 4600); } }
@@ -225,15 +262,23 @@ function settings() {
   const o = S.opt, tg = [['music', 'music'], ['sound', 'sound'], ['voice', 'voice'], ['vibe', 'vibe']];
   dialog(t('settings'), `<div class="tg">${tg.map(([k, i]) => `<button data-t="${k}" role="switch" aria-checked="${o[k]}">${svg('-24 -24 48 48', IC[i] + (o[k] ? '' : L('M-18 18L18 -18', 'var(--card)', 10) + L('M-18 18L18 -18', 'currentColor', 4.5)), 'ic')}<span class="sw ${o[k] ? 'y' : ''}">${t(o[k] ? 'on' : 'off')}</span>${t(k)}</button>`).join('')}</div>
   <div><div class="lbl">${t('theme')}</div><div class="pals">${Object.keys(PALS).map(k => `<button data-p="${k}" class="${S.pal === k ? 'y' : ''}" aria-label="${k}">${[0, 6, 9, 8].map(i => `<i style="background:${PALS[k][i]}"></i>`).join('')}</button>`).join('')}</div></div>
-  <div class="sel"><span class="slb">${t('season')}</span><select id="skS" aria-label="${t('season')}">${['auto', ...SEASONS].map(k => `<option value="${k}"${S.sky.s === k ? ' selected' : ''}>${t(k)}</option>`).join('')}</select></div><div class="sel"><span class="slb">${t('hour')}</span><select id="skH" aria-label="${t('hour')}">${['auto', 'dayT', 'nightT'].map(k => `<option value="${k}"${S.sky.h === k ? ' selected' : ''}>${t(k)}</option>`).join('')}</select></div>
-  <div class="lst"><button data-nil>${ic('save')}${t('save')}<span class="go">${ic('next')}</span></button><button data-nil>${ic('share')}${t('share')}<span class="go">${ic('next')}</span></button></div>
+  <div class="sel"><span class="slb">${t('season')}</span><select id="skS" aria-label="${t('season')}">${['auto', ...SEASONS].map(k => `<option value="${k}"${S.sky.s === k ? ' selected' : ''}>${t(k)}</option>`).join('')}</select></div><div class="sel"><span class="slb">${t('hour')}</span><select id="skH" aria-label="${t('hour')}">${['auto', 'dayT', 'nightT'].map(k => `<option value="${k}"${S.sky.h === k ? ' selected' : ''}>${t(k)}</option>`).join('')}</select></div><div class="sel"><span class="slb">${t('lines')}</span><select id="skL" aria-label="${t('lines')}" style="flex:0 0 auto">${['off', 'on'].map((k, i) => `<option value="${i}"${+!!S.opt.lines === i ? ' selected' : ''}>${t(k)}</option>`).join('')}</select></div>
+  <button class="big line" data-how>${t('howto')}</button>
+  <div class="lst"><button data-nil>${ic('save')}${t('save')}<span class="go">${ic('next')}</span></button><button data-sh>${ic('share')}${t('share')}<span class="go">${ic('next')}</span></button></div>
   <button class="big line" data-l>${t('language')}</button><button class="big line" data-nil>${t('feedback')}</button>
   <div class="lnk"><button data-nil>${t('oss')}</button><button data-nil>${t('tos')}</button><button data-nil>${t('priv')}</button></div>
   <div class="soc">${[['tiktok', 'TikTok'], ['x-twitter', 'X'], ['youtube', 'YouTube'], ['facebook-f', 'Facebook'], ['instagram', 'Instagram']].map(([i, n]) => `<button data-nil aria-label="${n}"><i class="fa-brands fa-${i}"></i></button>`).join('')}</div>
   <button class="ver" data-v>${t('version')} ${VERSION}${BUILD ? ' (' + BUILD + ')' : ''}</button>`, '', undefined, { x: () => { } });
   $('skS').onchange = e => { S.sky.s = e.target.value; save(); }; $('skH').onchange = e => { S.sky.h = e.target.value; save(); };
+  $('skL').onchange = e => { S.opt.lines = e.target.value === '1'; save(); if (scr === 'game' && G) regionLines(); };
   const old = $('modal').onclick; $('modal').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, top = $('modal').querySelector('.bd0').scrollTop, re = () => { settings(); $('modal').querySelector('.bd0').scrollTop = top; };
-    if ('nil' in d) return; if (d.t) { o[d.t] = !o[d.t]; save(); if (d.t === 'music') Snd.music(); if (d.t === 'vibe') buzz(30); Snd.fx('tap'); return re(); } if (d.p) { S.pal = d.p; save(); refresh(); Snd.fx('tap'); return re(); } if ('l' in d) return langs(); if ('v' in d) { if (++vTaps >= 5) { vTaps = 0; tester(); } return; } vTaps = 0; old(e); };
+    if ('nil' in d) return; if ('sh' in d) { Snd.fx('tap'); return shareGame(); } if ('how' in d) { Snd.fx('tap'); $('modal').hidden = true; chain = null; return startTut(); } if (d.t) { o[d.t] = !o[d.t]; save(); if (d.t === 'music') Snd.music(); if (d.t === 'vibe') buzz(30); Snd.fx('tap'); return re(); } if (d.p) { S.pal = d.p; save(); refresh(); Snd.fx('tap'); return re(); } if ('l' in d) return langs(); if ('v' in d) { if (++vTaps >= 5) { vTaps = 0; tester(); } return; } vTaps = 0; old(e); };
+}
+// the phone's own share sheet; where there is none the link is copied
+const SITE = 'https://klorluabi.github.io/flower-doku/';
+async function shareGame() {
+  const text = t('shareT', S.lv); if (navigator.share) try { return await navigator.share({ title: 'Flower Doku', text, url: SITE }); } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + ' ' + SITE); toast(t('copied')); } catch (e) { dialog(t('share'), `<p>${esc(text)}</p><p style="user-select:all;-webkit-user-select:all;word-break:break-all"><b>${SITE}</b></p><button class="big" data-x>${t('ok')}</button>`, 'c'); }
 }
 function langs() { dialog(t('language'), LANGS.map(([c, n]) => `<button class="big ${c === S.lang ? '' : 'line'}" data-s="${c}">${n}</button>`).join(''), '', undefined, { s: b => { S.lang = b.dataset.s; setLang(S.lang); save(); refresh(); settings(); }, x: settings }); }
 
