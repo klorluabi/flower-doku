@@ -14,7 +14,17 @@ function go(s, arg) {
 Garden.exit = () => go('home');
 
 /* ---------- home ---------- */
+// "install" button: only on the game's own website, and only while it runs in a browser tab
+let installer = null; const WEB = () => !window.claude && location.protocol.startsWith('http') && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; if (scr === 'home') home(); });
+addEventListener('appinstalled', () => { installer = null; $('insBtn').hidden = true; });
+async function install() {
+  Snd.fx('tap'); if (installer) { const i = installer; installer = null; i.prompt(); await i.userChoice.catch(() => { }); return home(); }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent); dialog(t('install'), `<div class="art"><img src="icons/icon-192.png" alt="" style="width:110px;border-radius:26px"></div><p>${t(ios ? 'instI' : 'instA')}</p><p style="font-size:14px;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere">${esc(location.href.split('#')[0])}</p><button class="big" data-cp>${t('copyL')}</button>`, 'c', undefined, { x: () => { }, cp: () => navigator.clipboard?.writeText(location.href.split('#')[0]).then(() => toast(t('copied')), () => { }) });
+}
+$('insBtn').onclick = install;
 function home() {
+  $('insBtn').hidden = !WEB(); $('insBtn').innerHTML = ic('down') + t('install');
   document.documentElement.lang = S.lang;
   $('avBtn').innerHTML = avatarArt(S.av); $('avBtn').setAttribute('aria-label', t('profile'));
   $('stBtn').innerHTML = flowerIcon('sunflower', '#ffc93d', '#8a4a2a') + `<span>${streakNow()}</span>`; $('stBtn').setAttribute('aria-label', t('streak'));

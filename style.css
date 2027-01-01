@@ -30,6 +30,7 @@ svg{display:block}.ic{width:26px;height:26px}[hidden]{display:none!important}h1,
 #scene{flex:1;min-height:40px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;padding-bottom:6px}
 #scene svg{height:100%;max-height:270px;width:100%}
 #home nav{display:grid;gap:13px;padding:10px 0 6px;flex:none}
+#insBtn{justify-self:center;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 20px;border-radius:24px;background:var(--card);font-weight:900;font-size:16px;box-shadow:0 4px 12px rgb(150 90 50/.16)}#insBtn .ic{width:20px;height:20px}
 /* game */
 .stat{text-align:center;font-size:19px;line-height:1.1}.stat b{display:block;font-size:24px;font-weight:900}
 #lives{width:auto;margin:10px 0;padding:5px 16px;flex:none}#lives svg{width:32px;height:32px;transition:.5s}#lives .gone{opacity:.18;filter:grayscale(1);transform:scale(.8)}

@@ -57,6 +57,7 @@ const PROP = {
   goal: () => E(0, 0, 92, 24, '#fff', '#b9a0a8', 3) + E(0, 0, 90, 23, '#8fd6f7') + E(0, 0, 52, 13.5, '#fff') + E(0, 0, 24, 6.5, '#ef5a5f') + L('M0 0V-64', '#7d5433', 4) + P('M0 -66L34 -56L0 -44Z', '#ffd64a', '#a86a17', 2.6)
 };
 Object.assign(IC, {
+  down: L('M0 -17V6M-10 -3L0 7L10 -3M-16 9V16H16V9', 'currentColor', 5),
   game: T('translate(-1 -3) scale(.4)', PROP.net()) , sera: T('translate(0 21) scale(.2)', ITEMS.building.greenhouse[2]('#8fd0c8', '#ff9ec4', '#ffd64a')), paw: C(0, 6, 9, '#ff9d8a', '#8a5452', 2.6) + E(-12, -4, 4.6, 6, '#ff9d8a', '#8a5452', 2.4, -20) + E(12, -4, 4.6, 6, '#ff9d8a', '#8a5452', 2.4, 20) + E(-4.6, -12, 4.4, 6, '#ff9d8a', '#8a5452', 2.4) + E(4.6, -12, 4.4, 6, '#ff9d8a', '#8a5452', 2.4),
   heart: P('M0 15C-26 -2 -18 -20 0 -8C18 -20 26 -2 0 15Z', '#ef5a7a', '#9e3050', 2.6), noheart: P('M0 15C-26 -2 -18 -20 0 -8C18 -20 26 -2 0 15Z', '#eadcd8', '#b9a0a0', 2.6)
 });

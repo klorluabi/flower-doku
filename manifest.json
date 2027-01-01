@@ -1,10 +1,9 @@
 {
-  "id": "./",
   "name": "Flower Doku",
   "short_name": "Flower Doku",
   "description": "Çiçekli mantık bulmacası ve büyüyen bir bahçe",
   "lang": "tr",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
