@@ -1,6 +1,11 @@
 // Flower Doku - text. Each entry: English | Español | Français | Deutsch | Русский | Türkçe
 const LANGS = [['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['ru', 'Русский'], ['tr', 'Türkçe']];
 const TX = {
+  acVNo: 'Your e-mail is not confirmed yet. Confirm it so you can get back in if you forget your password.|Tu correo aún no está confirmado. Confírmalo para recuperar tu cuenta si olvidas la contraseña.|E-mail pas encore confirmé. Confirmez-le pour récupérer le compte en cas d’oubli du mot de passe.|Deine E-Mail ist noch nicht bestätigt. Bestätige sie, damit du bei vergessenem Passwort wieder hineinkommst.|Почта ещё не подтверждена. Подтвердите её, чтобы вернуть доступ, если забудете пароль.|E-postan henüz onaylı değil. Şifreni unutursan hesabına dönebilmek için onayla.',
+  acVGo: 'Send confirmation e-mail|Enviar correo|Envoyer l’e-mail|E-Mail senden|Отправить письмо|Onay e-postası gönder',
+  acVAgain: 'Send again|Enviar de nuevo|Renvoyer|Erneut senden|Отправить ещё раз|Tekrar gönder',
+  acVSent: 'A confirmation e-mail was sent to {n}. Check spam too.|Enviamos un correo a {n}. Mira también en spam.|E-mail envoyé à {n}. Vérifiez les spams.|Bestätigungs-E-Mail an {n} gesendet. Sieh auch im Spam nach.|Письмо отправлено на {n}. Проверьте спам.|{n} adresine onay e-postası gönderildi. Spam klasörüne de bak.',
+  acVOk: 'E-mail confirmed|Correo confirmado|E-mail confirmé|E-Mail bestätigt|Почта подтверждена|E-posta onaylandı',
   acBadP: 'The password is wrong.|La contraseña es incorrecta.|Mot de passe incorrect.|Das Passwort ist falsch.|Неверный пароль.|Şifre yanlış.',
   acMailIn: 'Sign in with e-mail|Entrar con correo|Se connecter par e-mail|Mit E-Mail anmelden|Войти по почте|E-posta ile giriş yap',
   acNew: 'Create an account|Crear una cuenta|Créer un compte|Konto erstellen|Создать аккаунт|Yeni hesap aç',

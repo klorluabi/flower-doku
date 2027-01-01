@@ -38,7 +38,7 @@ const Acct = (() => {
       go: async b => {
         const m = $('mfM').value.trim(), p = $('mfP').value; if (!/^\S+@\S+\.\S+$/.test(m)) return tell('acMailX'); if (p.length < 6) return tell('acWeak');
         hold(b); try { await load(); await (fresh ? api.mailNew(m, p) : api.mailIn(m, p)); } catch (e) { const c = e.code || e.message; if (b.isConnected) { free(b, t(fresh ? 'acNewGo' : 'acGo')); tell(why(c), c); } return; }
-        settle();
+        await settle(); if (fresh && A) api.verify().then(() => toast(t('acVSent', m))).catch(() => { });
       },
       fg: async b => { const m = $('mfM').value.trim(); if (!/^\S+@\S+\.\S+$/.test(m)) return tell('acFirst'); hold(b); let k = 'acSent', c = m; try { await load(); await api.forgot(m); } catch (e) { c = e.code || ''; if (!/user-not-found/.test(c)) k = why(c); else c = m; } if (b.isConnected) { free(b, t('acForgot')); tell(k, c, k === 'acSent'); } }
     });
@@ -48,7 +48,7 @@ const Acct = (() => {
   async function settle() {
     const u = api.user(); dialog(t('save'), `<p class="mid">${t('acWait')}</p>`, 'c');
     try {
-      const r = await api.read(); note({ uid: u.uid, name: u.displayName || '', mail: u.email || '', at: 0, sat: -1, pw: u.providerData?.[0]?.providerId === 'password' ? 1 : 0 });
+      const r = await api.read(); note({ uid: u.uid, name: u.displayName || '', mail: u.email || '', at: 0, sat: -1, pw: u.providerData?.[0]?.providerId === 'password' ? 1 : 0, ver: u.emailVerified ? 1 : 0 });
       const done = () => { box(); Snd.fx('gift'); toast(t('acOk')); refresh(); };
       if (!r) { await push(true); return done(); }
       const o = merge(JSON.parse(r.json)), blank = !S.at || (S.lv === 1 && S.str.best === 0);
@@ -61,16 +61,21 @@ const Acct = (() => {
   function box() {
     if (inClaude()) return dialog(t('save'), `<div class="art">${svg('-24 -24 48 48', IC.save)}</div><p>${t('acClaude')}</p><button class="big" data-x>${t('ok')}</button>`, 'c', settings);
     if (!A) { load().catch(() => { }); return dialog(t('save'), `<p>${t('acWhy')}</p><button class="big goo" data-in><i class="fa-brands fa-google"></i><span>${t('acIn')}</span></button><button class="big goo" data-ml>${svg('-24 -24 48 48', '<path d="M-17 -11H17V12H-17Z M-17 -10L0 4L17 -10" fill="none" stroke="#8a5452" stroke-width="4" stroke-linejoin="round"/>', 'ic')}<span>${t('acMailIn')}</span></button><button class="big line" data-c>${t('cancel')}</button>`, 'c', null, { in: () => enter(), ml: () => mail(false), c: settings }); }
-    dialog(t('save'), `<div class="acw">${avatarArt(S.av)}<div>${A.name ? `<b>${esc(A.name)}</b>` : ''}<small>${esc(A.mail)}</small></div></div><p class="mid">${err ? t('acLate') : t('acOn')}</p><button class="big" data-now data-stay>${t('acNow')}</button><button class="big line" data-out data-stay>${t('acOut')}</button><button class="ver" data-del style="text-decoration:underline">${t('acDel')}</button>`, 'c', null, {
+    dialog(t('save'), `<div class="acw">${avatarArt(S.av)}<div>${A.name ? `<b>${esc(A.name)}</b>` : ''}<small>${esc(A.mail)}</small></div></div><p class="mid">${err ? t('acLate') : t('acOn')}</p>${A.pw ? (A.ver ? `<p class="mid vok">${ic('check')} ${t('acVOk')}</p>` : `<div class="vno"><p>${t('acVNo')}</p><button class="sm" data-vf data-stay>${t('acVGo')}</button></div>`) : ''}<button class="big" data-now data-stay>${t('acNow')}</button><button class="big line" data-out data-stay>${t('acOut')}</button><button class="ver" data-del style="text-decoration:underline">${t('acDel')}</button>`, 'c', null, {
+      vf: async b => { b.disabled = true; try { await load(); if (await api.verified()) return seen(); await api.verify(); toast(t('acVSent', A.mail)); b.textContent = t('acVAgain'); } catch (e) { toast(t(why(e.code || ''), e.code)); } setTimeout(() => b.disabled = false, 8000); },
       x: settings, // the window stays open; the button itself tells what happens
       now: async b => { hold(b); await Promise.all([sync(), new Promise(r => setTimeout(r, 450))]); if (!b.isConnected) return; if (err) { say(err); return free(b, t('acNow')); } b.innerHTML = ic('check') + `<span>${t('acDone')}</span>`; b.classList.add('okk'); Snd.fx('x'); setTimeout(() => b.isConnected && free(b, t('acNow')), 1800); },
       out: async b => { hold(b); await sync(); drop(); settings(); toast(t('acBye')); },
       del: () => dialog(t('acDel'), `<p>${t('acDelD')}</p>${A.pw ? `<form onsubmit="return false">${field('mfP', t('acPass'), 'password', 'current-password')}</form><p id="mfE" role="alert" hidden></p>` : ''}<button class="big line" data-y data-stay>${t('acDelY')}</button><button class="big" data-c>${t('cancel')}</button>`, 'c', null, { c: box, y: async b => { const pw = A.pw ? $('mfP').value : null; if (A.pw && !pw) { $('mfP').focus(); return; } hold(b); try { await load(); await api.erase(pw); note(null); settings(); toast(t('acGone')); } catch (e) { if (A?.pw && b.isConnected) { free(b, t('acDelY')); $('mfE').hidden = false; const k = why(e.code || ''); $('mfE').textContent = t(k === 'acBad' ? 'acBadP' : k, e.code); return; } box(); say(e.code || e.message); } } })
     });
   }
+  const seen = () => { note({ ...A, ver: 1 }); if ($('modal').querySelector('[data-vf]')) box(); toast(t('acVOk')); Snd.fx('gift'); };
+  // the link is opened in the mail app, so the game looks again whenever it comes back to the front
+  async function look() { if (!A?.pw || A.ver || inClaude() || document.hidden) return; try { await load(); if (await api.verified() && A) seen(); } catch (e) { } }
   // forget the account on this device; the saved copy stays in the account
   function drop() { note(null); waiting = null; clearTimeout(timer); timer = 0; (api ? Promise.resolve(api) : load()).then(a => a.leave()).catch(() => { }); }
   document.addEventListener('visibilitychange', () => { if (A && (document.hidden ? S.at !== A.sat : Date.now() - last > 20000)) sync(); });
+  document.addEventListener('visibilitychange', () => { if ($('modal').querySelector('[data-vf]')) look(); });
   addEventListener('online', sync); setInterval(take, 1500);
-  return { box, touch, sync, drop: () => A && drop(), warm: () => { if (!inClaude() && !A) load().catch(() => { }); }, who: () => A, start: () => { if (A) setTimeout(sync, 800); } };
+  return { box, touch, sync, drop: () => A && drop(), warm: () => { if (!inClaude() && !A) load().catch(() => { }); }, who: () => A, start: () => { if (A) { setTimeout(sync, 800); setTimeout(look, 6000); } } };
 })();
