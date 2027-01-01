@@ -62,4 +62,4 @@ function earn(day, clean, solo) {
   const p = (day ? 20 : 5 + G.lives) + (standing('windmill') ? 2 : 0), w = day ? 2 : 1; S.pollen += p; S.water += w;
   breedStep(); track('win'); if (clean) track('clean'); if (solo) track('solo'); if (day) track('day'); return coin('pollen', '+' + p) + coin('drop', '+' + w);
 }
-const gardenNews = () => gardenOpen() && ( (S.breed && !S.breed.left) || asks().some(q => q.p >= q.n && !q.c) || (harvested() < HARVESTS && S.inv.some(i => i.bed != null && ripe(i))));
+const gardenNews = () => gardenOpen() && (gDue() || (S.breed && !S.breed.left) || asks().some(q => q.p >= q.n && !q.c) || (harvested() < HARVESTS && S.inv.some(i => i.bed != null && ripe(i))));

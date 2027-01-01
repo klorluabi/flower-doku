@@ -67,9 +67,9 @@ async function linkCloud(onNewer) {
 }
 const dayStr = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add + (S.off || 0)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const gardenOpen = () => !!S.gOpen; // new players get the garden after level 21
-// the parts of the garden arrive one by one: each new day, or after 4 more levels (people who already had everything keep it)
-const GSTEP = { gShop: 0, gSera: 1, gAlb: 1, gPals: 2, gPlay: 3 }, gHas = id => !(id in GSTEP) || S.gStep > GSTEP[id];
-function gStepUp() { if (S.gStep >= 4 || (S.gDay === dayStr() && S.lv < S.gLv + 4)) return -1; S.gDay = dayStr(); S.gLv = S.lv; S.gStep++; save(); return S.gStep - 1; }
+// the parts of the garden arrive one by one, by level only: after finishing 36, 51, 66 and 81 (people who already had everything keep it)
+const GSTEP = { gShop: 0, gSera: 1, gAlb: 1, gPals: 2, gPlay: 3 }, gHas = id => !(id in GSTEP) || S.gStep > GSTEP[id], gAt = k => 36 + k * 15, gDue = () => S.gStep < 4 && S.lv > gAt(S.gStep);
+function gStepUp() { const l = []; while (gDue()) l.push(S.gStep++); if (l.length) save(); return l; }
 const streakNow = () => S.str.last === dayStr() || S.str.last === dayStr(-1) ? S.str.cur : 0;
 
 /* ---------- sound ---------- */
