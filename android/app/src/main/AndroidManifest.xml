@@ -11,6 +11,7 @@
         android:appCategory="game"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Translucent.NoTitleBar">
 
@@ -65,6 +66,14 @@
                     android:host="klorluabi.github.io"
                     android:pathPrefix="/flower-doku/" />
             </intent-filter>
+        </activity>
+
+        <!-- "Manage storage" in the phone's settings. The launcher above switches this on at every start and crashes without it. -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+            android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
+                android:value="@string/start_url" />
         </activity>
 
         <!-- Hands the splash picture to the browser so the change-over is seamless. -->
