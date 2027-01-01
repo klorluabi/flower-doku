@@ -1,4 +1,4 @@
-// Flower Doku - screens, the puzzle board, rewards and settings
+// TulipDoku - screens, the puzzle board, rewards and settings
 const TILES = ['#c46ba9', '#e39c38', '#f2d675', '#8dd07a', '#71c9f5', '#ffb1cb', '#50a6a2', '#a5714f', '#a79bf0', '#ea7566', '#5f6c94', '#cdc3bb'];
 const POWERS = [['hint', 1], ['black', 21], ['white', 26], ['bouquet', 31]];
 const COUNTRIES = 'TR DE AT CH FR BE ES MX AR CO CL PE US GB IE CA AU NZ RU BY KZ UA AZ IT PT BR NL SE NO DK FI PL CZ SK HU RO BG GR CY RS HR BA AL MK GE AM JP KR CN TW HK IN ID PH TH VN MY SG IL PS JO LB SA AE QA EG MA TN DZ NG KE ZA'.split(' ');
@@ -30,7 +30,7 @@ function home() {
   $('avBtn').innerHTML = avatarArt(S.av); $('avBtn').setAttribute('aria-label', t('profile'));
   $('stBtn').innerHTML = flowerIcon('sunflower', '#ffc93d', '#8a4a2a') + `<span>${streakNow()}</span>`; $('stBtn').setAttribute('aria-label', t('streak'));
   $('setBtn').innerHTML = ic('gear'); $('setBtn').setAttribute('aria-label', t('settings'));
-  const p = PALS[S.pal] || PALS.cream; $('logo').innerHTML = `<span>FL${flowerIcon('cosmos', p[9], '#ffe27a', 0)}WER</span><span>D${flowerIcon('gerbera', p[10], '#ffe27a', 0)}KU</span>`;
+  const p = PALS[S.pal] || PALS.cream; $('logo').innerHTML = `<span>T${tulipU(S.pal === 'rose' ? '#ef5f86' : p[10])}LIP</span><span>D${flowerIcon('gerbera', p[9], '#ffe27a', 0)}KU</span>`;
   Island.draw();
   $('playBtn').textContent = t('level') + ' ' + S.lv; if (S.lang === 'tr') $('playBtn').textContent = S.lv + '. Seviye';
   const lk = S.lv <= 21, dn = S.day === dayStr(); $('dayBtn').className = 'big' + (lk || dn ? ' off' : ''); $('dayBtn').innerHTML = (lk ? ic('lock') : dn ? ic('check') : '') + `<span>${t('daily')}${lk ? `<small>${t('dailyLock')}</small>` : dn ? '<small id="dayLeft"></small>' : ''}</span>`; tick();
@@ -85,27 +85,23 @@ function unlockCheck() {
 }
 
 /* ---------- board ---------- */
-const X = svg('0 0 100 100', '<path d="M31 31L69 69M69 31L31 69" stroke="#fff" stroke-width="17" stroke-linecap="round"/>', 'xx');
 // on the board the leaves stay put and the head moves: round blooms twirl, upright ones sway
 const UPRIGHT = ['tulip', 'crocus', 'lotus', 'lavender', 'hyacinth', 'foxglove', 'bluebell', 'snowdrop', 'orchid', 'pansy', 'iris'];
 const live = l => svg('-52 -52 104 104', C(0, 0, 47, '#fff').replace('<circle', '<circle opacity=".42"') + leaf2('#7cc37c'), 'fw') + svg('-52 -52 104 104', head(l.sp, l.a, l.b), 'fw hd ' + (UPRIGHT.includes(l.sp) ? 'sway' : 'spin'));
 const fw = (l, c = 'fw') => svg('-52 -52 104 104', C(0, 0, 47, '#fff').replace('<circle', '<circle opacity=".42"') + leaf2('#7cc37c') + head(l.sp, l.a, l.b), c);
-const mini = (cells) => svg('0 0 66 66', cells.map((v, i) => { const x = i % 3 * 22 + 1, y = (i / 3 | 0) * 22 + 1; return R(x, y, 20, 20, 4, v < 2 ? '#e39c38' : '#f7d97c') + (v % 2 ? `<path d="M${x + 6} ${y + 6}l8 8m0 -8l-8 8" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>` : ''); }).join(''));
-const miniF = (s, l) => s.replace('</svg>', l.map(([x, y, sp, c]) => T(`translate(${x * 22 + 11} ${y * 22 + 11}) scale(.21)`, head(sp, c, '#fff3b0'))).join('') + '</svg>');
 function drawGame() {
   if (!G) return; const n = G.n;
   $('gBack').innerHTML = ic('back'); $('gBack').setAttribute('aria-label', t('home')); $('gSet').innerHTML = ic('gear'); $('gSet').setAttribute('aria-label', t('settings'));
   $('gLvL').textContent = G.kind === 'day' ? t('daily') : t('level'); $('gLv').textContent = G.kind === 'day' ? new Intl.DateTimeFormat(S.lang, { day: 'numeric', month: 'short' }).format(new Date(G.key + 'T12:00')) : G.kind === 'tut' ? 1 : S.lv; $('gScL').textContent = t('score');
-  $('rules').innerHTML = `<div>${miniF(mini([0, 1, 1, 1, 1, 3, 3, 3, 2]), [[0, 0, 'daisy', '#fff'], [2, 2, 'rose', '#ef5a5f']])}<span>${t('rule1')}</span></div><div>${miniF(mini([2, 1, 2, 1, 0, 1, 2, 1, 2]), [[1, 1, 'daisy', '#fff']])}<span>${t('rule2')}</span></div><div>${miniF(mini([1, 1, 1, 1, 0, 1, 1, 1, 1]), [[1, 1, 'daisy', '#fff']])}<span>${t('rule3')}</span></div>`;
+  $('rules').innerHTML = Quilt.rules();
   $('board').classList.toggle('tiny', n > 10); $('game').classList.toggle('hard', n > 10); $('board').style.gridTemplateColumns = `repeat(${n},1fr)`; $('board').style.gridTemplateRows = `repeat(${n},1fr)`;
-  $('board').innerHTML = G.reg.map((g, i) => `<div class="cell" style="background:${G.look[g].bg}" data-i="${i}"></div>`).join(''); G.el = [...$('board').children]; regionLines(); G.cell.forEach((v, i) => v && paint(i)); if (G.area != null) lightArea(G.area);
+  $('board').innerHTML = G.reg.map((g, i) => `<div class="cell" data-i="${i}"></div>`).join(''); G.el = [...$('board').children]; $('board').insertAdjacentHTML('beforeend', Quilt.draw(n, G.reg, G.look)); regionLines(); G.cell.forEach((v, i) => v && paint(i)); if (G.area != null) lightArea(G.area);
   if (G.given != null) G.el[G.given].classList.add('given');
   $('coach').textContent = G.kind === 'lv' && S.lv < 4 && !G.tut ? t('coach') + (G.given != null ? ' ' + t('givenD') : '') : ''; info(); powers(); panel(); undoBtn(); if (G.tut && !G.tut.wait) tutShow(); fit();
 }
 // optional bold lines along the borders of the colour regions
 function regionLines() {
-  $('board').querySelector('.rl')?.remove(); if (!S.opt.lines) return; const n = G.n; let d = `M0 0H${n}V${n}H0Z`;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = G.reg[y * n + x]; if (x < n - 1 && a !== G.reg[y * n + x + 1]) d += `M${x + 1} ${y}v1`; if (y < n - 1 && a !== G.reg[(y + 1) * n + x]) d += `M${x} ${y + 1}h1`; }
+  $('board').querySelector('.rl')?.remove(); if (!S.opt.lines) return; const n = G.n; const d = G.look.map((l, g) => Quilt.outline(n, G.reg, g)).join('');
   $('board').insertAdjacentHTML('beforeend', svg(`0 0 ${n} ${n}`, `<path d="${d}" fill="none" stroke="#4b3038" stroke-width="${n > 10 ? .13 : .1}" stroke-linecap="round" stroke-linejoin="round"/>`, 'rl'));
 }
 // undo takes back the last X's (one tap or one slide); flowers and lives stay
@@ -136,12 +132,12 @@ function tutEnd(done) {
 }
 function fit() { if (scr !== 'game') return; const m = $('mid'), h = m.clientHeight - $('tray').offsetHeight - ($('coach').textContent ? $('coach').offsetHeight : 0) - 16; $('board').style.setProperty('--bs', Math.max(190, h) + 'px'); }
 const fitRO = new ResizeObserver(fit); fitRO.observe($('mid'));
-function paint(i) { const v = G.cell[i]; G.el[i].innerHTML = v === 1 ? X : v === 2 ? live(G.look[G.reg[i]]) : ''; if (v === 2) G.el[i].style.setProperty('--d', -(i * 7 % 60) / 10 + 's'); }
+function paint(i) { const v = G.cell[i]; G.el[i].innerHTML = v === 1 ? Quilt.X : v === 2 ? live(G.look[G.reg[i]]) : ''; if (v === 2) G.el[i].style.setProperty('--d', -(i * 7 % 60) / 10 + 's'); }
 function info() {
   $('gSc').textContent = G.score; $('lives').innerHTML = Array.from({ length: G.max }, (_, i) => svg('-24 -24 48 48', IC.butterfly, i >= G.lives ? 'gone' : '')).join(''); $('lives').setAttribute('aria-label', G.lives + '/' + G.max);
   // top bar: a found colour shows its flower, a missing one is only a small plain square
   const got = G.look.map((l, g) => G.cell.some((v, i) => v === 2 && G.reg[i] === g)), fresh = got.findIndex((v, g) => v && G.seen && !G.seen[g]); G.seen = got;
-  $('tray').innerHTML = G.look.map((l, g) => got[g] ? svg('-50 -50 100 100', leaf2('#7cc37c') + head(l.sp, l.a, l.b), 'on' + (g === fresh ? ' new' : '')) : svg('-52 -52 104 104', R(-25, -25, 50, 50, 13, l.bg, sh(l.bg, -.22), 4), 'miss')).join('');
+  $('tray').innerHTML = G.look.map((l, g) => got[g] ? svg('-50 -50 100 100', leaf2('#7cc37c') + head(l.sp, l.a, l.b), 'on' + (g === fresh ? ' new' : '')) : svg('-52 -52 104 104', R(-25, -25, 50, 50, 13, l.bg, '#fff6e6', 7), 'miss')).join('');
 }
 const isSol = i => G.sol[i / G.n | 0] === i % G.n, flowersOn = () => G.cell.map((v, i) => v === 2 ? i : -1).filter(i => i >= 0);
 // spoken and floating cheers grow with the run of correct flowers in this puzzle
@@ -286,7 +282,7 @@ function settings() {
 // the phone's own share sheet; where there is none the link is copied
 const SITE = 'https://klorluabi.github.io/flower-doku/';
 async function shareGame() {
-  const text = t('shareT', S.lv); if (navigator.share) try { return await navigator.share({ title: 'Flower Doku', text, url: SITE }); } catch (e) { if (e.name === 'AbortError') return; }
+  const text = t('shareT', S.lv); if (navigator.share) try { return await navigator.share({ title: 'TulipDoku', text, url: SITE }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + SITE); toast(t('copied')); } catch (e) { dialog(t('share'), `<p>${esc(text)}</p><p style="user-select:all;-webkit-user-select:all;word-break:break-all"><b>${SITE}</b></p><button class="big" data-x>${t('ok')}</button>`, 'c'); }
 }
 function langs() { dialog(t('language'), LANGS.map(([c, n]) => `<button class="big ${c === S.lang ? '' : 'line'}" data-s="${c}">${n}</button>`).join(''), '', undefined, { s: b => { S.lang = b.dataset.s; setLang(S.lang); save(); refresh(); settings(); }, x: settings, lv: 2 }); }

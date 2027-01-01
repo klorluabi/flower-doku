@@ -1,4 +1,4 @@
-// Flower Doku - what ties the garden to the puzzles: water, pollen, harvests, requests, shop, album
+// TulipDoku - what ties the garden to the puzzles: water, pollen, harvests, requests, shop, album
 const HARVESTS = 3, PRICE = { flower: 40, furniture: 60, tree: 80, fountain: 120, building: 150 }, SPECIAL = ['beehive', 'well', 'greenhouse', 'windmill', 'teahouse'];
 const standing = k => S.inv.some(i => i.t === k && i.x != null); // powers work only while the thing stands in the garden
 const waterNeed = () => standing('greenhouse') ? 4 : 5, harvested = () => S.harv.d === dayStr() ? S.harv.n : 0;

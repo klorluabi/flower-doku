@@ -1,4 +1,4 @@
-// Flower Doku - My Garden: a pannable canvas world with plantable soil, movable things and visitors
+// TulipDoku - My Garden: a pannable canvas world with plantable soil, movable things and visitors
 const Garden = (() => {
   const ZW = 1300, ZH = 1050, TOP = -330, GS = 1.3;
   // zones open in this order: centre, right, left, below, below right, below left

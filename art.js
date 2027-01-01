@@ -1,4 +1,4 @@
-// Flower Doku - every drawing in the game, as SVG strings
+// TulipDoku - every drawing in the game, as SVG strings
 const sh = (hex, k) => { // k<0 darker, k>0 lighter
   const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), t = k < 0 ? [70, 30, 60] : [255, 255, 255], a = Math.abs(k);
   return '#' + v.map((c, i) => Math.round(c + (t[i] - c) * a).toString(16).padStart(2, '0')).join('');

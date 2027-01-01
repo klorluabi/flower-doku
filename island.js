@@ -1,4 +1,4 @@
-// Flower Doku - the living garden island on the home screen and the flowers drifting down behind it.
+// TulipDoku - the living garden island on the home screen and the flowers drifting down behind it.
 // Every moving thing is its own small picture, so the phone only has to slide and turn them.
 const Island = (() => {
   const W = 480, H = 410; let key = '', rain = '';

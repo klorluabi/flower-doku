@@ -1,4 +1,4 @@
-// Flower Doku - loading screen: a planter that fills with hundreds of flowers while the game really loads.
+// TulipDoku - loading screen: a planter that fills with hundreds of flowers while the game really loads.
 // Loaded first and on its own, so it cannot use anything from the other files.
 const Loader = (() => {
   const box = document.getElementById('load'), cv = box.querySelector('canvas'), g = cv.getContext('2d'), N = 430, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;

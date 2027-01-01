@@ -1,4 +1,4 @@
-// Flower Doku - saved state, palettes, sound, small helpers
+// TulipDoku - saved state, palettes, sound, small helpers
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const pick = a => a[Math.random() * a.length | 0];
@@ -16,14 +16,17 @@ const PALS = {
   night: ['#2c2440', '#3a3054', '#3d3358', '#4b4069', '#e9dcf5', '#f6ecff', '#ffb86b', '#3a2440', '#f3d9ea', '#ff9ec4', '#ffd65c']
 };
 const VARS = ['bg', 'line', 'card', 'soft', 'ink', 'deep', 'main', 'mainT', 'logo', 'a1', 'a2'];
-const applyPal = () => { const p = PALS[S.pal] || PALS.cream; VARS.forEach((v, i) => document.documentElement.style.setProperty('--' + v, p[i])); document.querySelector('meta[name=theme-color]')?.setAttribute('content', p[0]); document.body.style.colorScheme = S.pal === 'night' ? 'dark' : 'light'; };
+// colour between two others; the sewn look (cloth, frame, stitches) is mixed from the chosen palette
+const mixC = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const sewn = p => S.pal === 'night' ? { cloth: mixC(p[0], '#120c20', .25), dot: 'rgb(255 255 255/.06)', frame: '#8d74b8', seam: '#8a76ad', pad: p[2], knob: '#d9cdec', knobT: '#3a2f55' } : { cloth: mixC(p[0], p[6], .24), dot: 'rgb(255 255 255/.5)', frame: mixC(p[6], '#ffffff', .25), seam: mixC(p[6], p[2], .42), pad: mixC(p[2], '#fff6e6', .5), knob: mixC(p[2], '#fff6e6', .5), knobT: p[4] };
+const applyPal = () => { const p = PALS[S.pal] || PALS.cream, q = sewn(p); VARS.forEach((v, i) => document.documentElement.style.setProperty('--' + v, p[i])); for (const k in q) document.documentElement.style.setProperty('--' + k, q[k]); document.querySelector('meta[name=theme-color]')?.setAttribute('content', q.cloth); document.body.style.colorScheme = S.pal === 'night' ? 'dark' : 'light'; };
 
 /* ---------- state ---------- */
 const navLang = (navigator.language || 'en').slice(0, 2);
 const fresh = () => ({
   at: 0, lv: 1, total: 0, lang: LANGS.some(l => l[0] === navLang) ? navLang : 'en', country: ((navigator.language || '').split('-')[1] || (navLang === 'tr' ? 'TR' : 'US')).slice(0, 2).toUpperCase(),
   name: Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPRSTUVYZ23456789'[Math.random() * 29 | 0]).join(''),
-  av: { sp: 'daisy', a: '#fffaf2', b: '#ffc94a', bg: '#a9dcc0', face: 'smile', frame: 0 }, pal: 'cream', opt: { music: false, sound: true, voice: true, vibe: true, lines: false },
+  av: { sp: 'daisy', a: '#fffaf2', b: '#ffc94a', bg: '#a9dcc0', face: 'smile', frame: 0 }, pal: 'rose', opt: { music: false, sound: true, voice: true, vibe: true, lines: false },
   pow: { hint: 5, black: 0, white: 0, bouquet: 0 }, unl: [], str: { cur: 0, best: 0, last: '' }, gifts: 0, wk: [], day: '', off: 0, cur: null, zones: 1, nid: 20, water: 6, pollen: 60, harv: { d: '', n: 0 }, wellD: '', robD: '', asks: null, shop: null, album: [], row: 0, sky: { s: 'auto', h: 'auto' }, pets: {}, fr: {}, rare: {}, tales: [], breed: null, pity: 0, mini: { d: '', n: {}, best: {} }, gh: 0, lunaD: '', gOpen: 0, gStep: 4, gDay: '', gLv: 0, tut: 0, lvv: 5, ads: { d: '', n: 0, r: 0 }, adTest: 0, house: ['#fff0cf', '#d8648f', '#8d6bb0'],
   inv: [
     { id: 1, k: 'fountain', t: 'tiered', c: ['#f7ecdc', '#74d3e6', '#ff9ec4'], x: 650, y: 800 }, { id: 2, k: 'furniture', t: 'bench', c: ['#f2a7bd', '#fff0c9'], x: 915, y: 712 }, { id: 3, k: 'building', t: 'well', c: ['#fff0cf', '#d8648f', '#8d6bb0'], x: 330, y: 345 },

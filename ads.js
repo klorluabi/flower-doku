@@ -1,4 +1,4 @@
-// Flower Doku - adverts for the store versions. On the website and inside Claude nothing here runs.
+// TulipDoku - adverts for the store versions. On the website and inside Claude nothing here runs.
 // The store app provides window.FlowerAds = { interstitial(): Promise, rewarded(): Promise<boolean> }
 // (rewarded resolves true only when the whole advert was watched). See README, "Reklamlar".
 const ADS = {

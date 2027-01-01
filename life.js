@@ -1,4 +1,4 @@
-// Flower Doku - garden life: sky and seasons, animals, friends, flower crossing, mini games
+// TulipDoku - garden life: sky and seasons, animals, friends, flower crossing, mini games
 /* ---------- sky ---------- */
 const SOUTH = ['AU', 'NZ', 'AR', 'CL', 'PE', 'ZA'], SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 const season = () => { if (S.sky.s !== 'auto') return S.sky.s; let i = Math.floor(((new Date().getMonth() + 10) % 12) / 3); if (SOUTH.includes(S.country)) i = (i + 2) % 4; return SEASONS[i]; };

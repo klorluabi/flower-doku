@@ -1,4 +1,4 @@
-// Flower Doku - saving to the player's Google account (Firebase). Works on the website and the installed app.
+// TulipDoku - saving to the player's Google account (Firebase). Works on the website and the installed app.
 // This setup text is public by design; the database rules decide who may read what (see firestore.rules).
 const FIRE = { apiKey: 'AIzaSyBc9xtdgPJibSXpMbL4nBjLixrOxRq-Gms', authDomain: 'flower-doku.firebaseapp.com', projectId: 'flower-doku', storageBucket: 'flower-doku.firebasestorage.app', messagingSenderId: '110252637602', appId: '1:110252637602:web:6de2fadbb12077cc6f06fb' };
 const Acct = (() => {
