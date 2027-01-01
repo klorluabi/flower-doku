@@ -15,7 +15,7 @@ Garden.exit = () => go('home');
 
 /* ---------- home ---------- */
 // "install" button: only on the game's own website, and only while it runs in a browser tab
-let installer = null; const WEB = () => !window.claude && location.protocol.startsWith('http') && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone;
+let installer = null; const INAPP = matchMedia('(display-mode: fullscreen)').matches, WEB = () => !INAPP && !window.claude && location.protocol.startsWith('http') && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; if (scr === 'home') home(); });
 addEventListener('appinstalled', () => { installer = null; $('insBtn').hidden = true; });
 async function install() {

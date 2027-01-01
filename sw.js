@@ -1,6 +1,6 @@
 // TulipDoku - keeps a copy of the game on the phone so it opens without internet.
 // Online, the newest files always win; the copy is only the fallback.
-const CACHE = 'flowerdoku-31';
+const CACHE = 'flowerdoku-32';
 const FILES = [
   './',
   'index.html',
@@ -8,6 +8,7 @@ const FILES = [
   'manifest.json',
   'account.js',
   'back.js',
+  'full.js',
   'quilt.js',
   'firebase.js',
   'art.js',
