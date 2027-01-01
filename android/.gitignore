@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+# signing material never belongs in the repository
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties

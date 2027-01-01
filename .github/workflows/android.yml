@@ -1,0 +1,89 @@
+name: Android app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android
+  cancel-in-progress: false
+
+env:
+  PROJECT_DIR: android # where the Gradle project sits in this repository
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04 # comes with the Android SDK, platform 36 and build-tools 36.0.0
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash # stops when any part of a pipe fails
+        working-directory: ${{ env.PROJECT_DIR }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build the debug APK
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Check permissions and show the debug fingerprint
+        run: |
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$tools/aapt2" dump permissions "$apk" | tee "$RUNNER_TEMP/permissions.txt"
+          if grep -q POST_NOTIFICATIONS "$RUNNER_TEMP/permissions.txt"; then
+            echo "::error::The app asks for the notifications permission"
+            exit 1
+          fi
+          "$tools/apksigner" verify --print-certs "$apk"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tulipdoku-debug-apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      # Everything below runs only when all four secrets exist. Only this step receives their values.
+      - name: Build the signed release AAB
+        id: release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::notice::No complete set of signing secrets: release AAB skipped"
+            exit 0
+          fi
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.keystore"
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+          (umask 077 && printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE")
+          unset KEYSTORE_BASE64
+          ./gradlew --no-daemon :app:bundleRelease
+          echo "built=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check the signature and show the upload key's fingerprint
+        if: steps.release.outputs.built == 'true'
+        run: |
+          aab=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$aab" | tee "$RUNNER_TEMP/verify.txt"
+          grep -q 'jar verified' "$RUNNER_TEMP/verify.txt" # an unsigned file also exits with 0
+          keytool -printcert -jarfile "$aab" | grep 'SHA256:'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.release.outputs.built == 'true'
+        with:
+          name: tulipdoku-release-aab
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
