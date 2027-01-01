@@ -30,7 +30,7 @@ function shopBox() {
 }
 
 /* requests: three a day, puzzle goals from the visitors */
-const ASKS = { win: [[2, 25], [3, 35]], clean: [[1, 25], [2, 40]], solo: [[1, 25], [2, 40]], row: [[10, 25], [15, 35]], find: [[15, 20], [25, 35]], day: [[1, 50]], harv: [[1, 25]], water: [[4, 20], [6, 30]] };
+const ASKS = { win: [[2, 12], [3, 17]], clean: [[1, 12], [2, 20]], solo: [[1, 12], [2, 20]], row: [[10, 12], [15, 17]], find: [[15, 10], [25, 17]], day: [[1, 25]], harv: [[1, 12]], water: [[4, 10], [6, 15]] };
 function asks() {
   const d = dayStr(), n = standing('teahouse') ? 4 : 3;
   if (!S.asks || S.asks.d !== d) { S.asks?.l.forEach(q => q.p >= q.n && !q.c && payAsk(q)); S.asks = { d, l: [] }; }
@@ -38,8 +38,8 @@ function asks() {
   return S.asks.l;
 }
 function track(k, n = 1, set) { let any = 0; for (const q of asks()) if (q.k === k && q.p < q.n) { q.p = Math.min(q.n, set ? n : q.p + n); if (q.p >= q.n) any = 1; } if (any) setTimeout(() => toast(t('askDone')), 900); }
-function payAsk(q) { q.c = 1; S.pollen += q.r; S.water += 3; if (q.g) S.pow.hint++; return befriend(q.w); }
-const askText = q => t('q_' + q.k, q.n), askPay = q => coin('pollen', '+' + q.r) + coin('drop', '+3') + (q.g ? coin('bulb', '+1') : '');
+function payAsk(q) { q.c = 1; S.pollen += q.r; S.water += 1; if (q.g) S.pow.hint++; return befriend(q.w); }
+const askText = q => t('q_' + q.k, q.n), askPay = q => coin('pollen', '+' + q.r) + coin('drop', '+1') + (q.g ? coin('bulb', '+1') : '');
 const portrait = (q, m) => svg('-56 -122 112 96', personArt(PEOPLE[q.w], m));
 const askRow = q => `<div class="ask ${q.c ? 'off' : ''}">${portrait(q, q.p >= q.n ? 'talk' : '')}<div><b>${FRIENDS[q.w].n}</b><p>${askText(q)}</p><div class="bar"><i style="width:${q.p / q.n * 100}%"></i><span>${q.p}/${q.n}</span></div><div class="pays">${askPay(q)}</div></div>${q.c ? `<em>${ic('check')}</em>` : ''}</div>${q.p >= q.n && !q.c ? `<button class="sm" data-t="${asks().indexOf(q)}">${t('claim')}</button>` : ''}`;
 function claimAsk(q) { const story = payAsk(q); save(); Snd.fx('gift'); buzz(20); toast(t('thanks')); Garden.hud(); return story; }
@@ -55,7 +55,7 @@ function harvestBed(it) {
 }
 // earnings for a finished puzzle
 function earn(day, clean, solo) {
-  const p = (day ? 40 : 10 + G.lives * 2) + (standing('windmill') ? 4 : 0), w = day ? 5 : 2 + (clean ? 1 : 0); S.pollen += p; S.water += w;
+  const p = (day ? 20 : 5 + G.lives) + (standing('windmill') ? 2 : 0), w = day ? 2 : 1; S.pollen += p; S.water += w;
   breedStep(); track('win'); if (clean) track('clean'); if (solo) track('solo'); if (day) track('day'); return coin('pollen', '+' + p) + coin('drop', '+' + w);
 }
 const gardenNews = () => (S.breed && !S.breed.left) || asks().some(q => q.p >= q.n && !q.c) || (harvested() < HARVESTS && S.inv.some(i => i.bed != null && ripe(i)));
