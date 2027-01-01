@@ -260,7 +260,7 @@ function streakScr() {
 /* ---------- dialogs ---------- */
 function dialog(title, body, cls = '', onX, acts = {}) {
   const m = $('modal'), still = m.hidden ? '' : ' still'; m.hidden = false; m.innerHTML = `<div class="dlg${still}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}${acts.x ? `<button data-x aria-label="${t('close')}">${ic('x')}</button>` : ''}</h2><div class="bd0 ${cls}">${body}</div></div>`;
-  m.onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const k in acts) if (k in b.dataset) { Snd.fx('tap'); if (k !== 'keep') m.hidden = true; acts[k](b); return; } if ('x' in b.dataset) { Snd.fx('tap'); m.hidden = true; onX && onX(); } };
+  m.onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const k in acts) if (k in b.dataset) { Snd.fx('tap'); if (k !== 'keep' && !('stay' in b.dataset)) m.hidden = true; acts[k](b); return; } if ('x' in b.dataset) { Snd.fx('tap'); m.hidden = true; onX && onX(); } };
   return m;
 }
 const refresh = () => { applyPal(); if (scr === 'home') home(); if (scr === 'game') drawGame(); if (scr === 'streak') streakScr(); };

@@ -1,6 +1,7 @@
 // Flower Doku - text. Each entry: English | Español | Français | Deutsch | Русский | Türkçe
 const LANGS = [['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['ru', 'Русский'], ['tr', 'Türkçe']];
 const TX = {
+  acDone: 'Saved!|¡Guardado!|Sauvegardé !|Gesichert!|Сохранено!|Kaydedildi!',
   acWhy: 'Sign in and your levels, garden and streak are kept safe. On a new phone, sign in again and carry on.|Inicia sesión y tus niveles, jardín y racha quedan a salvo. En un teléfono nuevo, entra y sigue jugando.|Connectez-vous : niveaux, jardin et série sont à l’abri. Sur un nouveau téléphone, reconnectez-vous et continuez.|Melde dich an, und Level, Garten und Serie sind sicher. Auf einem neuen Handy meldest du dich an und spielst weiter.|Войдите, и уровни, сад и серия будут сохранены. На новом телефоне войдите и продолжайте.|Giriş yap; seviyelerin, bahçen ve serin güvende olsun. Telefon değiştirince tekrar girip kaldığın yerden devam edersin.',
   acIn: 'Sign in with Google|Iniciar sesión con Google|Se connecter avec Google|Mit Google anmelden|Войти через Google|Google ile giriş yap',
   acWait: 'One moment…|Un momento…|Un instant…|Einen Moment…|Секунду…|Bir saniye…',

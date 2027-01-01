@@ -154,3 +154,4 @@ button.ask{width:100%;text-align:left}.ask small,.alb small{font-size:13px;line-
 
 .big small{display:block;font-size:13.5px;font-weight:700;opacity:.85}.ac .big{min-height:72px;line-height:1.15;text-align:center}.goo{background:#fff!important;color:#3c4043!important;box-shadow:0 0 0 2px #dadce0,0 5px 14px rgb(120 80 60/.16)!important;font-size:18px!important}.goo i{font-size:22px;color:#4285f4}
 .lst button small{display:block;font-size:12.5px;font-weight:700;color:#2f9058;overflow-wrap:anywhere}.acw{display:flex;align-items:center;gap:14px;background:var(--soft);border-radius:20px;padding:10px 16px;width:100%;text-align:left}.acw svg{width:68px;flex:none}.acw b{display:block;font-size:19px}.acw small{font-size:14px;overflow-wrap:anywhere}
+.big.okk{background:#58b06a!important;color:#fff!important}.big.okk .ic{width:26px;height:26px}.bd0 button:disabled{opacity:.75}.bd0 .okk:disabled{opacity:1}

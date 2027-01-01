@@ -41,13 +41,15 @@ const Acct = (() => {
       dialog(t('acPick'), `<p>${t('acPickD')}</p>${card('here', S, prog(S) >= prog(o) ? '' : 'line')}${card('there', o, prog(S) >= prog(o) ? 'line' : '')}`, 'c ac', null, { here: async () => { try { await push(true); done(); } catch (e) { box(); say(e.code); } }, there: () => { adopt(r); chain = null; go('home'); done(); } });
     } catch (e) { note(null); api.leave().catch(() => { }); box(); say(e.code || e.message); }
   }
+  const hold = b => { $('modal').querySelectorAll('.bd0 button').forEach(x => x.disabled = true); b.textContent = t('acWait'); }, free = (b, l) => { $('modal').querySelectorAll('.bd0 button').forEach(x => x.disabled = false); b.classList.remove('okk'); b.textContent = l; };
   function box() {
     if (inClaude()) return dialog(t('save'), `<div class="art">${svg('-24 -24 48 48', IC.save)}</div><p>${t('acClaude')}</p><button class="big" data-x>${t('ok')}</button>`, 'c', settings);
     if (!A) { load().catch(() => { }); return dialog(t('save'), `<p>${t('acWhy')}</p><button class="big goo" data-in><i class="fa-brands fa-google"></i><span>${t('acIn')}</span></button><button class="big line" data-c>${t('cancel')}</button>`, 'c', null, { in: () => enter(), c: settings }); }
-    dialog(t('save'), `<div class="acw">${avatarArt(S.av)}<div><b>${esc(A.name)}</b><small>${esc(A.mail)}</small></div></div><p class="mid">${err ? t('acLate') : t('acOn')}</p><button class="big" data-now>${t('acNow')}</button><button class="big line" data-out>${t('acOut')}</button><button class="ver" data-del style="text-decoration:underline">${t('acDel')}</button>`, 'c', null, {
-      x: settings, now: async () => { await sync(); if (err) { box(); say(err); } else { box(); toast(t('acOk')); } },
-      out: async () => { await sync(); drop(); settings(); toast(t('acBye')); },
-      del: () => dialog(t('acDel'), `<p>${t('acDelD')}</p><button class="big line" data-y>${t('acDelY')}</button><button class="big" data-c>${t('cancel')}</button>`, 'c', null, { c: box, y: async () => { try { await load(); await api.erase(); note(null); settings(); toast(t('acGone')); } catch (e) { box(); say(e.code || e.message); } } })
+    dialog(t('save'), `<div class="acw">${avatarArt(S.av)}<div><b>${esc(A.name)}</b><small>${esc(A.mail)}</small></div></div><p class="mid">${err ? t('acLate') : t('acOn')}</p><button class="big" data-now data-stay>${t('acNow')}</button><button class="big line" data-out data-stay>${t('acOut')}</button><button class="ver" data-del style="text-decoration:underline">${t('acDel')}</button>`, 'c', null, {
+      x: settings, // the window stays open; the button itself tells what happens
+      now: async b => { hold(b); await Promise.all([sync(), new Promise(r => setTimeout(r, 450))]); if (!b.isConnected) return; if (err) { say(err); return free(b, t('acNow')); } b.innerHTML = ic('check') + `<span>${t('acDone')}</span>`; b.classList.add('okk'); Snd.fx('x'); setTimeout(() => b.isConnected && free(b, t('acNow')), 1800); },
+      out: async b => { hold(b); await sync(); drop(); settings(); toast(t('acBye')); },
+      del: () => dialog(t('acDel'), `<p>${t('acDelD')}</p><button class="big line" data-y data-stay>${t('acDelY')}</button><button class="big" data-c>${t('cancel')}</button>`, 'c', null, { c: box, y: async b => { hold(b); try { await load(); await api.erase(); note(null); settings(); toast(t('acGone')); } catch (e) { box(); say(e.code || e.message); } } })
     });
   }
   // forget the account on this device; the saved copy stays in the account
