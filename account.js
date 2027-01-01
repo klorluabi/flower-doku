@@ -1,4 +1,4 @@
-// TulipDoku - saving to the player's Google account (Firebase). Works on the website and the installed app.
+// Lale Doku - saving to the player's Google account (Firebase). Works on the website and the installed app.
 // This setup text is public by design; the database rules decide who may read what (see firestore.rules).
 const FIRE = { apiKey: 'AIzaSyBc9xtdgPJibSXpMbL4nBjLixrOxRq-Gms', authDomain: 'flower-doku.firebaseapp.com', projectId: 'flower-doku', storageBucket: 'flower-doku.firebasestorage.app', messagingSenderId: '110252637602', appId: '1:110252637602:web:6de2fadbb12077cc6f06fb' };
 const Acct = (() => {
@@ -57,10 +57,17 @@ const Acct = (() => {
       dialog(t('acPick'), `<p>${t('acPickD')}</p>${card('here', S, prog(S) >= prog(o) ? '' : 'line')}${card('there', o, prog(S) >= prog(o) ? 'line' : '')}`, 'c ac', null, { lv: 2, here: async () => { try { await push(true); done(); } catch (e) { box(); say(e.code); } }, there: () => { adopt(r); chain = null; go('home'); done(); } });
     } catch (e) { note(null); api.leave().catch(() => { }); box(); say(e.code || e.message); }
   }
+  // accounts are for players over 13. The question stays neutral and is asked once, before anything of the sign-in is loaded.
+  const AGE = 'flowerdoku.age'; let grown = null; try { grown = localStorage.getItem(AGE); } catch (e) { }
+  function age() {
+    if (grown === '0') return dialog(t('save'), `<div class="art">${svg('-24 -24 48 48', IC.save)}</div><p>${t('acYoung')}</p><button class="big" data-x>${t('ok')}</button>`, 'c', settings, { lv: 2 });
+    const y = new Date().getFullYear(); dialog(t('save'), `<label class="fld"><span>${t('acBorn')}</span><select id="agY"><option value="">–</option>${Array.from({ length: 100 }, (_, i) => `<option>${y - i}</option>`).join('')}</select></label><button class="big" data-go data-stay>${t('ok')}</button><button class="big line" data-c>${t('cancel')}</button>`, 'c', null, { lv: 2, c: settings, go: () => { const v = +$('agY').value; if (!v) return $('agY').focus(); grown = y - v > 13 ? '1' : '0'; try { localStorage.setItem(AGE, grown); } catch (e) { } box(); } });
+  }
   const hold = b => { $('modal').querySelectorAll('.bd0 button').forEach(x => x.disabled = true); b.textContent = t('acWait'); }, free = (b, l) => { $('modal').querySelectorAll('.bd0 button').forEach(x => x.disabled = false); b.classList.remove('okk'); b.textContent = l; };
   function box() {
     if (inClaude()) return dialog(t('save'), `<div class="art">${svg('-24 -24 48 48', IC.save)}</div><p>${t('acClaude')}</p><button class="big" data-x>${t('ok')}</button>`, 'c', settings, { lv: 2 });
-    if (!A) { load().catch(() => { }); return dialog(t('save'), `<p>${t('acWhy')}</p><button class="big goo" data-in><i class="fa-brands fa-google"></i><span>${t('acIn')}</span></button><button class="big goo" data-ml>${svg('-24 -24 48 48', '<path d="M-17 -11H17V12H-17Z M-17 -10L0 4L17 -10" fill="none" stroke="#8a5452" stroke-width="4" stroke-linejoin="round"/>', 'ic')}<span>${t('acMailIn')}</span></button><button class="big line" data-c>${t('cancel')}</button>`, 'c', null, { in: () => enter(), ml: () => mail(false), c: settings, lv: 2 }); }
+    if (!A && grown !== '1') return age();
+    if (!A) { load().catch(() => { }); return dialog(t('save'), `<p>${t('acWhy')}</p><button class="big goo" data-in><svg class="ic" viewBox="0 0 488 512" fill="currentColor" aria-hidden="true"><path d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"/></svg><span>${t('acIn')}</span></button><button class="big goo" data-ml>${svg('-24 -24 48 48', '<path d="M-17 -11H17V12H-17Z M-17 -10L0 4L17 -10" fill="none" stroke="#8a5452" stroke-width="4" stroke-linejoin="round"/>', 'ic')}<span>${t('acMailIn')}</span></button><button class="big line" data-c>${t('cancel')}</button>`, 'c', null, { in: () => enter(), ml: () => mail(false), c: settings, lv: 2 }); }
     dialog(t('save'), `<div class="acw">${avatarArt(S.av)}<div>${A.name ? `<b>${esc(A.name)}</b>` : ''}<small>${esc(A.mail)}</small></div></div><p class="mid">${err ? t('acLate') : t('acOn')}</p>${A.pw ? (A.ver ? `<p class="mid vok">${ic('check')} ${t('acVOk')}</p>` : `<div class="vno"><p>${t('acVNo')}</p><button class="sm" data-vf data-stay>${t('acVGo')}</button></div>`) : ''}<button class="big" data-now data-stay>${t('acNow')}</button><button class="big line" data-out data-stay>${t('acOut')}</button><button class="ver" data-del style="text-decoration:underline">${t('acDel')}</button>`, 'c', null, {
       lv: 2, vf: async b => { b.disabled = true; try { await load(); if (await api.verified()) return seen(); await sendV(); } catch (e) { toast(t(why(e.code || ''), e.code)); } setTimeout(() => b.disabled = false, 8000); },
       x: settings, // the window stays open; the button itself tells what happens
@@ -83,5 +90,5 @@ const Acct = (() => {
   document.addEventListener('visibilitychange', () => { if (A && (document.hidden ? S.at !== A.sat : Date.now() - last > 20000)) sync(); });
   document.addEventListener('visibilitychange', () => { if ($('modal').querySelector('[data-vf]')) look(); });
   addEventListener('online', sync); setInterval(take, 1500);
-  return { box, touch, sync, drop: () => A && drop(), warm: () => { if (!inClaude() && !A) load().catch(() => { }); }, who: () => A, start: () => { if (A) { setTimeout(sync, 800); setTimeout(look, 6000); } } };
+  return { box, touch, sync, drop: () => A && drop(), warm: () => { if (!inClaude() && !A && grown === '1') load().catch(() => { }); }, who: () => A, start: () => { if (A) { setTimeout(sync, 800); setTimeout(look, 6000); } } };
 })();

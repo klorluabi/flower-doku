@@ -1,4 +1,4 @@
-// TulipDoku - the phone's own back button and edge swipe walk back through the game, one layer at a time.
+// Lale Doku - the phone's own back button and edge swipe walk back through the game, one layer at a time.
 // Every open layer (screen, panel, window) owns one step in the browser history; on the home screen back leaves the game as usual.
 const Back = (() => {
   if (window.claude || window.top !== window || !history.pushState) return null;

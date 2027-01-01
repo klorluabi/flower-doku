@@ -1,4 +1,4 @@
-// TulipDoku - the patchwork board: every colour region is one piece of fabric, lying edge to edge with its neighbours
+// Lale Doku - the patchwork board: every colour region is one piece of fabric, lying edge to edge with its neighbours
 const Quilt = (() => {
   const rnd = i => { const v = Math.sin(i * 127.1 + 31.7) * 43758.5; return v - Math.floor(v); };
   // outline of one region as a single shape with rounded corners
@@ -33,5 +33,7 @@ const Quilt = (() => {
   const XD = ['M-23 -23L23 23', 'M23 -23L-23 23'], X = svg('-50 -50 100 100', `<path d="${XD.join('')}" stroke="#6b3f50" stroke-width="21" stroke-linecap="round"/>` + XD.map(d => `<path d="${d}" stroke="#fff6e6" stroke-width="15.5" stroke-linecap="round"/><path d="${d}" stroke="#c9496f" stroke-width="4.6" stroke-linecap="round" stroke-dasharray="7.4 8.86"/>`).join(''), 'xx');
   return { draw, outline, X, rules: () => RULE().map((r, i) => `<div>${svg('-28 -28 56 56', r)}<span>${t('rule' + (i + 1))}</span></div>`).join('') };
 })();
-// the "U" of the title is a tulip cup
+// the first "L" of the title is a whole tulip: stem and leaf make the letter
+const laleL = c => `<svg viewBox="-34 -50 66 100" class="tu tl"><path d="M-9 -2C-9 20 -9 30 -9 40" stroke="#35805a" stroke-width="15" stroke-linecap="round" fill="none"/><path d="M-9 42C-4 22 14 18 30 26C28 40 12 48 -9 46Z" fill="#5cb878" stroke="#35805a" stroke-width="4" stroke-linejoin="round"/><path d="M-9 -2V40" stroke="#5cb878" stroke-width="8" stroke-linecap="round"/><g transform="translate(-9 -22) scale(.58)"><path d="M0 45C-35 42 -43 4 -36 -40L-15 -15L0 -44L15 -15L36 -40C43 4 35 42 0 45Z" fill="${c}" stroke="${sh(c, -.3)}" stroke-width="7" stroke-linejoin="round"/><path d="M0 -44C-15 -18 -17 20 0 45C17 20 15 -18 0 -44Z" fill="${sh(c, .3)}"/></g></svg>`;
+// a tulip cup
 const tulipU = c => `<svg viewBox="-50 -50 100 100" class="tu"><path d="M0 45C-35 42 -43 4 -36 -40L-15 -15L0 -44L15 -15L36 -40C43 4 35 42 0 45Z" fill="${c}" stroke="${sh(c, -.3)}" stroke-width="5" stroke-linejoin="round"/><path d="M0 -44C-15 -18 -17 20 0 45C17 20 15 -18 0 -44Z" fill="${sh(c, .3)}"/></svg>`;

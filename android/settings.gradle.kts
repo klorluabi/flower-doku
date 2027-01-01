@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "TulipDoku"
+rootProject.name = "LaleDoku"
 include(":app")

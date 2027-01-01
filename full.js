@@ -1,4 +1,4 @@
-// TulipDoku - plays over the whole screen on phones: no clock and no notification bar.
+// Lale Doku - plays over the whole screen on phones: no clock and no notification bar.
 // An installed game gets this from manifest.json. Everywhere else the browser only allows it after a touch.
 const Full = (() => {
   const root = document.documentElement, mm = q => matchMedia(q).matches;

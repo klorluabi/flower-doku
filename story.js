@@ -1,4 +1,4 @@
-// TulipDoku - texts for friends, animals, crossing, mini games, sky. English | Español | Français | Deutsch | Русский | Türkçe | Português | 日本語 | 한국어
+// Lale Doku - texts for friends, animals, crossing, mini games, sky. English | Español | Français | Deutsch | Русский | Türkçe | Português | 日本語 | 한국어
 Object.assign(TX, {
   friends: 'Friends|Amigos|Amis|Freunde|Друзья|Dostlar|Amigos|友だち|친구', games: 'Games|Juegos|Jeux|Spiele|Игры|Oyunlar|Jogos|ゲーム|게임', sera: 'Greenhouse|Invernadero|Serre|Glashaus|Теплица|Sera|Estufa|温室|온실',
   visitors: 'Visitors|Visitantes|Visiteurs|Besucher|Гости|Ziyaretçiler|Visitantes|お客さん|손님', animals: 'Animals|Animales|Animaux|Tiere|Животные|Hayvanlar|Animais|動物|동물',

@@ -1,10 +1,13 @@
-// TulipDoku - keeps a copy of the game on the phone so it opens without internet.
+// Lale Doku - keeps a copy of the game on the phone so it opens without internet.
 // Online, the newest files always win; the copy is only the fallback.
-const CACHE = 'flowerdoku-33';
+const CACHE = 'flowerdoku-34';
 const FILES = [
   './',
   'index.html',
   'style.css',
+  'fonts/nunito-latin.woff2',
+  'fonts/nunito-latin-ext.woff2',
+  'fonts/nunito-cyrillic.woff2',
   'manifest.json',
   'account.js',
   'back.js',
@@ -105,5 +108,5 @@ self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return; const own = new URL(r.url).origin === location.origin; if (own && r.url.includes('version.json')) return; // always asked from the site
   const keep = res => { if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); } return res; };
   if (own) e.respondWith(fetch(r.mode === 'navigate' ? new Request(r.url, { cache: 'no-cache', credentials: 'same-origin' }) : new Request(r, { cache: 'no-cache' })).then(keep).catch(() => caches.match(r).then(m => m || caches.match(r, { ignoreSearch: true })).then(m => m || (r.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
-  else if (/^(fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com)$/.test(new URL(r.url).hostname)) e.respondWith(caches.match(r).then(m => m || fetch(r).then(keep))); // fonts never change; sign-in and saves always go straight to the network
+  // sign-in and saves always go straight to the network
 });

@@ -1,4 +1,4 @@
-# TulipDoku for Android
+# Lale Doku for Android
 
 A small app that opens https://klorluabi.github.io/flower-doku/ full screen in the phone's own browser engine (a Trusted Web Activity). Game updates reach players through the website; a new app version is needed only for changes in this folder.
 

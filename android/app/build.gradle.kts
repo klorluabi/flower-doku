@@ -6,11 +6,11 @@ plugins {
 val keystoreFile: String? = System.getenv("ANDROID_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
 
 android {
-    namespace = "io.github.klorluabi.tulipdoku"
+    namespace = "io.github.klorluabi.laledoku"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.klorluabi.tulipdoku" // can never change once the app is on Google Play
+        applicationId = "io.github.klorluabi.laledoku" // can never change once the app is on Google Play
         minSdk = 26
         targetSdk = 36
         versionCode = providers.gradleProperty("VERSION_CODE").get().toInt()

@@ -1,4 +1,4 @@
-# TulipDoku
+# Lale Doku
 
 **Oyna:** https://klorluabi.github.io/flower-doku/
 

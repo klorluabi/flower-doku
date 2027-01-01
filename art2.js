@@ -1,4 +1,4 @@
-// TulipDoku - more drawings: rare hybrids, animals, friends' gifts, mini game props
+// Lale Doku - more drawings: rare hybrids, animals, friends' gifts, mini game props
 /* ---------- twelve rare flowers, found only by crossing ---------- */
 const HUES = ['#ef5a5f', '#ff9a45', '#ffd64a', '#7ccf7c', '#6cc8ef', '#7f8ff0', '#c58af0', '#ff8fc0'];
 const sparkle = (x, y, r, c = '#fff') => P(`M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`, c);

@@ -1,4 +1,4 @@
-// TulipDoku - screens, the puzzle board, rewards and settings
+// Lale Doku - screens, the puzzle board, rewards and settings
 const TILES = ['#c46ba9', '#e39c38', '#f2d675', '#8dd07a', '#71c9f5', '#ffb1cb', '#50a6a2', '#a5714f', '#a79bf0', '#ea7566', '#5f6c94', '#cdc3bb'];
 const POWERS = [['hint', 1], ['black', 21], ['white', 26], ['bouquet', 31]];
 const COUNTRIES = 'TR DE AT CH FR BE ES MX AR CO CL PE US GB IE CA AU NZ RU BY KZ UA AZ IT PT BR NL SE NO DK FI PL CZ SK HU RO BG GR CY RS HR BA AL MK GE AM JP KR CN TW HK IN ID PH TH VN MY SG IL PS JO LB SA AE QA EG MA TN DZ NG KE ZA'.split(' ');
@@ -30,7 +30,7 @@ function home() {
   $('avBtn').innerHTML = avatarArt(S.av) + `<b>${esc(S.name)}</b>`; $('avBtn').setAttribute('aria-label', t('profile'));
   $('stBtn').innerHTML = flowerIcon('sunflower', '#ffc93d', '#8a4a2a') + `<span>${streakNow()}<small>${t('streak')}</small></span>`; $('stBtn').setAttribute('aria-label', t('streak'));
   $('setBtn').innerHTML = ic('gear'); $('setBtn').setAttribute('aria-label', t('settings'));
-  const p = PALS[S.pal] || PALS.cream; $('logo').innerHTML = `<span>T${tulipU(S.pal === 'rose' ? '#ef5f86' : p[10])}LIP</span><span>D${flowerIcon('gerbera', p[9], '#ffe27a', 0)}KU</span>`; Loader.title({ h: $('logo').innerHTML, c: p[VARS.indexOf('logo')], b: sewn(p).cloth });
+  const p = PALS[S.pal] || PALS.cream; $('logo').innerHTML = `<span>${laleL(S.pal === 'rose' ? '#ef5f86' : p[10])}ALE</span><span>D${flowerIcon('gerbera', p[9], '#ffe27a', 0)}KU</span>`; Loader.title({ h: $('logo').innerHTML, c: p[VARS.indexOf('logo')], b: sewn(p).cloth });
   Island.draw();
   $('playBtn').textContent = t('level') + ' ' + S.lv; if (S.lang === 'tr') $('playBtn').textContent = S.lv + '. Seviye';
   const lk = S.lv <= 21, dn = S.day === dayStr(); $('dayBtn').className = 'big' + (lk || dn ? ' off' : ''); $('dayBtn').innerHTML = (lk ? ic('lock') : dn ? ic('check') : '') + `<span>${t('daily')}${lk ? `<small>${t('dailyLock')}</small>` : dn ? '<small id="dayLeft"></small>' : ''}</span>`; tick();
@@ -130,7 +130,7 @@ function tutEnd(done) {
   if (re) { if (!done) return go('home'); panel(); return setTimeout(() => dialog(t('howto'), `<div class="art">${POWER.hint()}</div><p>${t('tuEnd')}</p><button class="big" data-h>${t('ok')}</button>`, 'c', () => go('home'), { h: () => go('home') }), 900); }
   if (done) { note = t('tuEnd'); noteI = 'hint'; } $('coach').textContent = done ? '' : t('coach') + ' ' + t('givenD'); panel(); undoBtn(); fit();
 }
-function fit() { if (scr !== 'game') return; const m = $('mid'), c = $('coach'), room = m.clientHeight - $('tray').offsetHeight - 16; c.style.display = ''; let h = room - (c.textContent ? c.offsetHeight : 0); if (h < 230 && c.textContent) { c.style.display = 'none'; h = room; } // no room for both: the board comes first
+function fit() { if (scr !== 'game') return; const m = $('mid'), c = $('coach'), room = m.clientHeight - $('tray').offsetHeight - 26; c.style.display = ''; let h = room - (c.textContent ? c.offsetHeight : 0); if (h < 230 && c.textContent) { c.style.display = 'none'; h = room; } // no room for both: the board comes first
   $('board').style.setProperty('--bs', Math.max(190, h) + 'px'); }
 const fitRO = new ResizeObserver(fit); fitRO.observe($('mid'));
 function paint(i) { const v = G.cell[i]; G.el[i].innerHTML = v === 1 ? Quilt.X : v === 2 ? live(G.look[G.reg[i]]) : ''; if (v === 2) G.el[i].style.setProperty('--d', -(i * 7 % 60) / 10 + 's'); }
@@ -289,7 +289,7 @@ function settings() {
 // the phone's own share sheet; where there is none the link is copied
 const SITE = 'https://klorluabi.github.io/flower-doku/';
 async function shareGame() {
-  const text = t('shareT', S.lv); if (navigator.share) try { return await navigator.share({ title: 'TulipDoku', text, url: SITE }); } catch (e) { if (e.name === 'AbortError') return; }
+  const text = t('shareT', S.lv); if (navigator.share) try { return await navigator.share({ title: 'Lale Doku', text, url: SITE }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + SITE); toast(t('copied')); } catch (e) { dialog(t('share'), `<p>${esc(text)}</p><p style="user-select:all;-webkit-user-select:all;word-break:break-all"><b>${SITE}</b></p><button class="big" data-x>${t('ok')}</button>`, 'c'); }
 }
 function langs() { dialog(t('language'), LANGS.map(([c, n]) => `<button class="big ${c === S.lang ? '' : 'line'}" data-s="${c}">${n}</button>`).join(''), '', undefined, { s: b => { S.lang = b.dataset.s; setLang(S.lang); save(); refresh(); settings(); }, x: settings, lv: 2 }); }

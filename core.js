@@ -1,4 +1,4 @@
-// TulipDoku - saved state, palettes, sound, small helpers
+// Lale Doku - saved state, palettes, sound, small helpers
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const pick = a => a[Math.random() * a.length | 0];
