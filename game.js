@@ -279,7 +279,7 @@ function settings() {
   <button class="big line" data-how>${t('howto')}</button>
   <div class="lst"><button data-ac>${ic('save')}<span>${t('save')}${Acct.who() ? `<small>✓ ${esc(Acct.who().mail)}</small>` : ''}</span><span class="go">${ic('next')}</span></button><button data-sh>${ic('share')}${t('share')}<span class="go">${ic('next')}</span></button></div>
   <button class="big line" data-l>${t('language')}</button>
-  <div class="lnk"><button data-cr>${t('oss')}</button></div>
+  <div class="lnk"><a href="${INFO()}" target="_blank" rel="noopener">${t('priv')}</a><a href="mailto:laledokugame@gmail.com?subject=Lale%20Doku%20${VERSION}">${t('feedback')}</a><button data-cr>${t('oss')}</button></div>
   <button class="ver" data-v>${t('version')} ${VERSION}${BUILD ? ' (' + BUILD + ')' : ''}</button>`, '', undefined, { x: () => { } });
   $('skS').onchange = e => { S.sky.s = e.target.value; save(); }; $('skH').onchange = e => { S.sky.h = e.target.value; save(); };
   $('skL').onchange = e => { S.opt.lines = e.target.value === '1'; save(); if (scr === 'game' && G) regionLines(); };
@@ -287,6 +287,7 @@ function settings() {
     if ('cr' in d) { Snd.fx('tap'); return credits(); } if ('ac' in d) { Snd.fx('tap'); return Acct.box(); } if ('sh' in d) { Snd.fx('tap'); return shareGame(); } if ('how' in d) { Snd.fx('tap'); $('modal').hidden = true; chain = null; return startTut(); } if (d.t) { o[d.t] = !o[d.t]; save(); if (d.t === 'music') Snd.music(); if (d.t === 'vibe') buzz(30); Snd.fx('tap'); return re(); } if (d.p) { S.pal = d.p; save(); refresh(); Snd.fx('tap'); return re(); } if ('l' in d) return langs(); if ('v' in d) { if (DEV && ++vTaps >= 5) { vTaps = 0; tester(); } return; } vTaps = 0; old(e); };
 }
 // the phone's own share sheet; where there is none the link is copied
+const INFO = () => SITE + 'gizlilik.html#' + (S.lang === 'tr' ? 'tr' : 'en');
 const SITE = 'https://klorluabi.github.io/flower-doku/';
 async function shareGame() {
   const text = t('shareT', S.lv); if (navigator.share) try { return await navigator.share({ title: 'Lale Doku', text, url: SITE }); } catch (e) { if (e.name === 'AbortError') return; }
