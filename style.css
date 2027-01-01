@@ -21,14 +21,30 @@ svg{display:block}.ic{width:26px;height:26px}[hidden]{display:none!important}h1,
 #home{background-color:var(--bg);background-image:linear-gradient(var(--line) 5px,transparent 5px),linear-gradient(90deg,var(--line) 5px,transparent 5px);background-size:74px 74px;background-position:center top}
 #home::before{content:"";position:absolute;inset:0;max-width:none;background:radial-gradient(ellipse 90% 46% at 50% 48%,var(--bg) 45%,transparent)}
 #home>*{position:relative}
-#petals{position:absolute!important;inset:0;max-width:none!important;pointer-events:none;opacity:.16}
-#petals svg{position:absolute;width:60px}
+#petals{position:absolute!important;inset:0;max-width:none!important;pointer-events:none;opacity:.22;overflow:hidden}
+#petals svg{position:absolute;top:-96px;height:auto;will-change:transform;animation:sink 24s linear infinite}@keyframes sink{0%{transform:translate3d(0,0,0) rotate(0)}25%{transform:translate3d(var(--s),28vh,0) rotate(calc(var(--r)*.25))}50%{transform:translate3d(0,56vh,0) rotate(calc(var(--r)*.5))}75%{transform:translate3d(calc(var(--s)*-1),84vh,0) rotate(calc(var(--r)*.75))}100%{transform:translate3d(0,calc(100vh + 200px),0) rotate(var(--r))}}
 .avbtn{width:78px;height:78px;flex:none;margin:-4px 0 0 -4px}.avbtn svg{width:100%}
 #stBtn{min-width:120px;min-height:48px;font-size:24px;font-weight:900;color:var(--logo)}#stBtn svg{width:34px;height:34px}
 #logo{margin:clamp(6px,4vh,44px) auto 0;font-weight:900;font-size:clamp(54px,18vw,86px);line-height:.98;color:var(--logo);letter-spacing:-.01em;text-align:center}
 #logo span{display:flex;align-items:center;justify-content:center;gap:.02em}#logo svg{width:.86em;height:.86em;flex:none}
-#scene{flex:1;min-height:40px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;padding-bottom:6px}
-#scene svg{height:100%;max-height:270px;width:100%}
+#scene{flex:1;min-height:60px;display:grid;place-items:center;container-type:size;margin:2px 0}
+.isle{position:relative;width:min(100cqw,calc(100cqh*1.17));aspect-ratio:480/410;pointer-events:none}.isle .float{position:absolute;inset:0;animation:bob 7s ease-in-out infinite;will-change:transform}
+.ly,.isle i,.fl{position:absolute;height:auto;overflow:visible}.ly{will-change:transform}.tap{pointer-events:auto;cursor:pointer}
+@keyframes bob{50%{transform:translateY(-2.2%)}}.sway{animation:swy 3.2s ease-in-out infinite alternate}.sway.slow{animation:swys 5.5s ease-in-out infinite alternate}.sway.hero{animation:swyh 3s ease-in-out infinite alternate}
+@keyframes swy{0%{transform:rotate(-7deg)}100%{transform:rotate(7deg)}}@keyframes swys{0%{transform:rotate(-1.7deg) skewX(-.6deg)}100%{transform:rotate(1.7deg) skewX(.6deg)}}@keyframes swyh{0%{transform:rotate(-5deg) scale(1,.985)}100%{transform:rotate(5deg) scale(1,1.02)}}
+.ly.boing{animation:boing .7s ease-out!important}@keyframes boing{0%{transform:scale(1)}25%{transform:scale(1.14,.8)}50%{transform:scale(.9,1.16) rotate(9deg)}75%{transform:scale(1.05,.95) rotate(-5deg)}}
+.turn{animation:turn 40s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}.glowy{filter:drop-shadow(0 0 12px rgb(255 236 170/.75))}
+.cloud{animation:cld 19s ease-in-out infinite alternate}.cloud.b{animation-duration:26s;animation-direction:alternate-reverse}@keyframes cld{0%{transform:translateX(-34%)}100%{transform:translateX(38%)}}
+.breathe{animation:brt 2.6s ease-in-out infinite}@keyframes brt{50%{transform:scale(1.03,.95)}}.peck{animation:peck 4s ease-in-out infinite}@keyframes peck{0%,62%,100%{transform:none}68%{transform:translateY(-14%)}74%{transform:none}80%{transform:rotate(20deg)}88%{transform:rotate(-4deg)}}
+.hopper{animation:hopr 9s linear infinite}@keyframes hopr{0%,8%{transform:translate(0,0)}11%{transform:translate(18%,-22%)}14%{transform:translate(36%,0)}17%{transform:translate(54%,-22%)}20%,46%{transform:translate(72%,0)}49.9%{transform:translate(72%,0)}50%,54%{transform:translate(72%,0) scaleX(-1)}57%{transform:translate(54%,-22%) scaleX(-1)}60%{transform:translate(36%,0) scaleX(-1)}63%{transform:translate(18%,-22%) scaleX(-1)}66%,99.9%{transform:translate(0,0) scaleX(-1)}}
+.fl{will-change:transform}.fl svg{width:100%;height:auto}.flap{animation:flap .22s ease-in-out infinite alternate}@keyframes flap{to{transform:scaleX(.35)}}.f0{animation:fa 13s ease-in-out infinite}.f1{animation:fb 16s ease-in-out infinite}.f2{animation:fa 18s ease-in-out -7s infinite reverse}.f3{animation:fc 8s ease-in-out infinite}
+@keyframes fa{0%,100%{transform:translate(0,0) rotate(8deg)}20%{transform:translate(190%,-120%) rotate(22deg)}40%{transform:translate(380%,60%) rotate(-12deg)}60%{transform:translate(260%,240%) rotate(14deg)}80%{transform:translate(70%,150%) rotate(-18deg)}}@keyframes fb{0%,100%{transform:translate(0,0) rotate(-10deg)}25%{transform:translate(-260%,90%) rotate(16deg)}50%{transform:translate(-420%,-80%) rotate(-14deg)}75%{transform:translate(-120%,260%) rotate(12deg)}}@keyframes fc{0%,100%{transform:translate(0,0)}25%{transform:translate(-90%,-50%)}50%{transform:translate(-170%,20%)}75%{transform:translate(-60%,45%)}}
+.isle i{aspect-ratio:1;border-radius:50%;translate:-50% -50%}.smoke{background:#fff;opacity:0;animation:smk 5.2s linear infinite}@keyframes smk{0%{transform:scale(.4);opacity:0}15%{opacity:.75}100%{transform:translate(120%,-430%) scale(2.1);opacity:0}}
+.drop{background:#9be4f5;animation:drp 1.36s linear infinite}@keyframes drp{0%{transform:translate(0,0);opacity:0}12%{opacity:1}35%{transform:translate(calc(var(--x)*.5),-260%)}100%{transform:translate(var(--x),620%);opacity:.5}}
+.isle .pet{border-radius:60% 10%;animation:ptl 7.5s linear infinite}.isle .flake{border-radius:50%}@keyframes ptl{0%{transform:translate(0,0);opacity:0}10%{opacity:1}50%{transform:translate(var(--x),950%) rotate(190deg)}88%{opacity:1}100%{transform:translate(calc(var(--x)*.2),2000%) rotate(420deg);opacity:0}}
+.star{background:#fff6cf;animation:twk 2.6s ease-in-out infinite}@keyframes twk{50%{opacity:.15;transform:scale(.5)}}.halo{background:radial-gradient(circle,rgb(255 214 130/.6),transparent 68%);animation:hal 3.4s ease-in-out infinite}.halo.c{background:radial-gradient(circle,rgb(140 225 255/.42),transparent 68%)}@keyframes hal{50%{opacity:.68}}
+.ffly{background:#eaff9a;box-shadow:0 0 9px 3px rgb(226 255 130/.7);animation:ffl 8s ease-in-out infinite}@keyframes ffl{0%,100%{transform:translate(0,0);opacity:.1}30%{transform:translate(260%,-310%);opacity:1}60%{transform:translate(-180%,-480%);opacity:.25}80%{transform:translate(-300%,-120%);opacity:1}}
+#logo svg{animation:turn 16s linear infinite}#logo span+span svg{animation-direction:reverse}
 #home nav{display:grid;gap:13px;padding:10px 0 6px;flex:none}
 #insBtn{justify-self:center;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 20px;border-radius:24px;background:var(--card);font-weight:900;font-size:16px;box-shadow:0 4px 12px rgb(150 90 50/.16)}#insBtn .ic{width:20px;height:20px}
 /* game */

@@ -31,13 +31,11 @@ function home() {
   $('stBtn').innerHTML = flowerIcon('sunflower', '#ffc93d', '#8a4a2a') + `<span>${streakNow()}</span>`; $('stBtn').setAttribute('aria-label', t('streak'));
   $('setBtn').innerHTML = ic('gear'); $('setBtn').setAttribute('aria-label', t('settings'));
   const p = PALS[S.pal] || PALS.cream; $('logo').innerHTML = `<span>FL${flowerIcon('cosmos', p[9], '#ffe27a', 0)}WER</span><span>D${flowerIcon('gerbera', p[10], '#ffe27a', 0)}KU</span>`;
-  const m = S.av, r = Puzzle.rng(S.lv); const row = [['tulip', '#ff9ec4'], ['daisy', '#fffaf2'], [m.sp, m.a], ['hyacinth', '#5f95f0'], ['poppy', '#ef5a5f']];
-  $('scene').innerHTML = svg('-262 -204 544 220', E(0, 4, 238, 20, '#8fd3a5') + E(-60, 0, 150, 13, '#a6e0b5') + T('translate(-172 0) scale(.62)', ITEMS.tree.cherry[2]('#ffc3d3', '#d9a07a')) + T('translate(176 0) scale(.62)', house(...S.house)) + row.map(([s, c], i) => T(`translate(${-96 + i * 42} ${6 + (i % 2) * 5}) scale(${i === 2 ? 1.02 : .68 + r() * .12})`, plant(s, c, i === 2 ? m.b : '#ffc94a') + (i === 2 ? T('translate(0 -84) scale(.8)', face(m.face)) : ''))).join('') + T('translate(-120 6) scale(.46)', ITEMS.furniture.can[2]('#8fd0c8', '#ffb98a')));
+  Island.draw();
   $('playBtn').textContent = t('level') + ' ' + S.lv; if (S.lang === 'tr') $('playBtn').textContent = S.lv + '. Seviye';
   const lk = S.lv <= 21, dn = S.day === dayStr(); $('dayBtn').className = 'big' + (lk || dn ? ' off' : ''); $('dayBtn').innerHTML = (lk ? ic('lock') : dn ? ic('check') : '') + `<span>${t('daily')}</span>`;
   $('garBtn').innerHTML = flowerIcon('tulip', '#ffb1cb', '#ffe27a') + `<span>${t('garden')}</span>${gardenNews() ? '<i class="dot"></i>' : ''}`;
 }
-$('petals').innerHTML = [['sakura', 8, 12], ['daisy', 78, 20], ['rose', 6, 60], ['tulip', 86, 52], ['violet', 12, 88], ['poppy', 76, 90]].map(([s, x, y], i) => flowerIcon(s, '#e0a07a', '#c98060', 0).replace('<svg', `<svg style="left:${x}%;top:${y}%;transform:rotate(${i * 31}deg)"`)).join('');
 $('playBtn').onclick = () => { Snd.fx('tap'); startLevel(); };
 $('dayBtn').onclick = () => { Snd.fx('tap'); if (S.lv <= 21) return toast(t('dailyLock')); if (S.day === dayStr()) return toast(t('dailyDone')); startDaily(); };
 $('garBtn').onclick = () => { Snd.fx('tap'); go('garden'); };

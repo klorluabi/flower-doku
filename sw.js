@@ -1,6 +1,6 @@
 // Flower Doku - keeps a copy of the game on the phone so it opens without internet.
 // Online, the newest files always win; the copy is only the fallback.
-const CACHE = 'flowerdoku-8';
+const CACHE = 'flowerdoku-9';
 const FILES = [
   './',
   'index.html',
@@ -15,6 +15,7 @@ const FILES = [
   'garden.js',
   'i18n.js',
   'levels.js',
+  'island.js',
   'life.js',
   'loader.js',
   'puzzle.js',
