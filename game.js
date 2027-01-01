@@ -1,0 +1,233 @@
+// Flower Doku - screens, the puzzle board, rewards and settings
+const TILES = ['#c46ba9', '#e39c38', '#f2d675', '#8dd07a', '#71c9f5', '#ffb1cb', '#50a6a2', '#a5714f', '#a79bf0', '#ea7566', '#5f6c94', '#cdc3bb'];
+const POWERS = [['hint', 1], ['black', 21], ['white', 26], ['bouquet', 31]];
+const COUNTRIES = 'TR DE AT CH FR BE ES MX AR CO CL PE US GB IE CA AU NZ RU BY KZ UA AZ IT PT BR NL SE NO DK FI PL CZ SK HU RO BG GR CY RS HR BA AL MK GE AM JP KR CN TW HK IN ID PH TH VN MY SG IL PS JO LB SA AE QA EG MA TN DZ NG KE ZA'.split(' ');
+const flag = c => String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt(0)));
+let scr = 'home', G = null, mode = null, hintStep = null, note = null;
+const isOpen = k => S.lv >= POWERS.find(p => p[0] === k)[1];
+
+function go(s, arg) {
+  if (scr === 'garden' && s !== 'garden') { Garden.close(); Mini.stop(); }
+  scr = s; document.querySelectorAll('.scr').forEach(e => e.classList.toggle('on', e.id === s));
+  if (s === 'home') home(); if (s === 'streak') streakScr(); if (s === 'garden') Garden.open(arg); if (s === 'game') drawGame();
+}
+Garden.exit = () => go('home');
+
+/* ---------- home ---------- */
+function home() {
+  document.documentElement.lang = S.lang;
+  $('avBtn').innerHTML = avatarArt(S.av); $('avBtn').setAttribute('aria-label', t('profile'));
+  $('stBtn').innerHTML = flowerIcon('sunflower', '#ffc93d', '#8a4a2a') + `<span>${streakNow()}</span>`; $('stBtn').setAttribute('aria-label', t('streak'));
+  $('setBtn').innerHTML = ic('gear'); $('setBtn').setAttribute('aria-label', t('settings'));
+  const p = PALS[S.pal] || PALS.cream; $('logo').innerHTML = `<span>FL${flowerIcon('cosmos', p[9], '#ffe27a', 0)}WER</span><span>D${flowerIcon('gerbera', p[10], '#ffe27a', 0)}KU</span>`;
+  const m = S.av, r = Puzzle.rng(S.lv); const row = [['tulip', '#ff9ec4'], ['daisy', '#fffaf2'], [m.sp, m.a], ['hyacinth', '#5f95f0'], ['poppy', '#ef5a5f']];
+  $('scene').innerHTML = svg('-262 -204 544 220', E(0, 4, 238, 20, '#8fd3a5') + E(-60, 0, 150, 13, '#a6e0b5') + T('translate(-172 0) scale(.62)', ITEMS.tree.cherry[2]('#ffc3d3', '#d9a07a')) + T('translate(176 0) scale(.62)', house(...S.house)) + row.map(([s, c], i) => T(`translate(${-96 + i * 42} ${6 + (i % 2) * 5}) scale(${i === 2 ? 1.02 : .68 + r() * .12})`, plant(s, c, i === 2 ? m.b : '#ffc94a') + (i === 2 ? T('translate(0 -84) scale(.8)', face(m.face)) : ''))).join('') + T('translate(-120 6) scale(.46)', ITEMS.furniture.can[2]('#8fd0c8', '#ffb98a')));
+  $('playBtn').textContent = t('level') + ' ' + S.lv; if (S.lang === 'tr') $('playBtn').textContent = S.lv + '. Seviye';
+  const lk = S.lv <= 21, dn = S.day === dayStr(); $('dayBtn').className = 'big' + (lk || dn ? ' off' : ''); $('dayBtn').innerHTML = (lk ? ic('lock') : dn ? ic('check') : '') + `<span>${t('daily')}</span>`;
+  $('garBtn').innerHTML = flowerIcon('tulip', '#ffb1cb', '#ffe27a') + `<span>${t('garden')}</span>${gardenNews() ? '<i class="dot"></i>' : ''}`;
+}
+$('petals').innerHTML = [['sakura', 8, 12], ['daisy', 78, 20], ['rose', 6, 60], ['tulip', 86, 52], ['violet', 12, 88], ['poppy', 76, 90]].map(([s, x, y], i) => flowerIcon(s, '#e0a07a', '#c98060', 0).replace('<svg', `<svg style="left:${x}%;top:${y}%;transform:rotate(${i * 31}deg)"`)).join('');
+$('playBtn').onclick = () => { Snd.fx('tap'); startLevel(); };
+$('dayBtn').onclick = () => { Snd.fx('tap'); if (S.lv <= 21) return toast(t('dailyLock')); if (S.day === dayStr()) return toast(t('dailyDone')); startDaily(); };
+$('garBtn').onclick = () => { Snd.fx('tap'); go('garden'); };
+$('stBtn').onclick = () => { Snd.fx('tap'); go('streak'); };
+$('setBtn').onclick = $('gSet').onclick = () => { Snd.fx('tap'); settings(); };
+$('avBtn').onclick = () => { Snd.fx('tap'); profile(); };
+$('gBack').onclick = $('gHome').onclick = () => { Snd.fx('tap'); go('home'); };
+$('sBack').onclick = () => { Snd.fx('tap'); chain ? chain() : go('home'); };
+
+/* ---------- starting puzzles ---------- */
+const hash = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+function levelPuzzle(n) { return n <= LEVELS.length ? Puzzle.unpack(LEVELS[n - 1]) : Puzzle.make(n % 5 === 1 ? 9 : 10, 900000 + n * 31); }
+function dress(p, seed) { // give each colour region its own tile colour, flower kind and petal colour
+  const r = Puzzle.rng(seed), n = p.n, near = new Set(); p.reg.forEach((g, i) => { for (const j of [i % n < n - 1 ? i + 1 : -1, i + n < n * n ? i + n : -1]) if (j >= 0 && p.reg[j] !== g) near.add(Math.min(g, p.reg[j]) * 20 + Math.max(g, p.reg[j])); });
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); let tiles, best = -1; // neighbours get clearly different colours
+  for (let k = 0; k < 80; k++) { const c = Puzzle.shuffle([...TILES], r), m = Math.min(...[...near].map(v => { const a = rgb(c[v / 20 | 0]), b = rgb(c[v % 20]); return Math.hypot(...a.map((x, i) => x - b[i])); })); if (m > best) { best = m; tiles = c; } }
+  const sp = Puzzle.shuffle([...SPECIES], r);
+  return Array.from({ length: p.n }, (_, i) => { const a = rgb(tiles[i]), ok = TINTS.filter(x => Math.hypot(...rgb(x[1]).map((v, k) => v - a[k])) > 135), c = ok[r() * ok.length | 0] || TINTS[9]; return { bg: tiles[i], sp: sp[i], a: c[1], b: c[2] }; });
+}
+const day3 = k => k === 'day' && standing('beehive') ? 4 : 3;
+function setup(p, kind, key, seed) {
+  G = { ...p, kind, key, cell: Array(p.n * p.n).fill(0), lives: day3(kind), max: day3(kind), lost: 0, help: 0, score: 0, t0: Date.now(), look: dress(p, seed), over: false };
+  const c = S.cur && S.cur[kind]; if (c && c.key === key && c.cell.length === G.cell.length) { G.cell = [...c.cell].map(Number); G.lives = c.lives; G.score = c.score; G.lost = c.lost || 0; G.help = c.help || 0; G.max = Math.max(G.max, G.lives); }
+  mode = hintStep = note = null; go('game'); deal(); Snd.preload(['letsgo', 'nice', 'good', 'lovely', 'great', 'yay', 'lastone', 'oops', 'youdidit']);
+}
+function startLevel() { setup(levelPuzzle(S.lv), 'lv', 'b' + S.lv, S.lv * 7 + 3); unlockCheck(); }
+function startDaily() { const d = dayStr(), h = hash(d); const a = DAILY[Math.round(new Date(d + 'T12:00Z') / 864e5) % DAILY.length].split(':'), num = s => [...s].map(c => c.charCodeAt(0) - 97); setup({ n: +a[0], reg: num(a[1]), sol: num(a[2]) }, 'day', d, h); }
+function keep() { S.cur = S.cur || {}; if (G.over) delete S.cur[G.kind]; else S.cur[G.kind] = { key: G.key, cell: G.cell.join(''), lives: G.lives, score: G.score, lost: G.lost, help: G.help }; save(); }
+function unlockCheck() {
+  for (const [k, l] of POWERS) if (k !== 'hint' && S.lv >= l && !S.unl.includes(k)) {
+    S.unl.push(k); S.pow[k] += 3; save(); Snd.fx('gift');
+    dialog(t('unlocked'), `<div class="art">${POWER[k]()}</div><h3>${t(k)} ×3</h3><p>${t(k + 'D')}</p><button class="big" data-x>${t('cont')}</button>`, 'c', () => { drawGame(); unlockCheck(); }); return;
+  }
+}
+
+/* ---------- board ---------- */
+const X = svg('0 0 100 100', '<path d="M31 31L69 69M69 31L31 69" stroke="#fff" stroke-width="17" stroke-linecap="round"/>', 'xx');
+// on the board the leaves stay put and the head moves: round blooms twirl, upright ones sway
+const UPRIGHT = ['tulip', 'crocus', 'lotus', 'lavender', 'hyacinth', 'foxglove', 'bluebell', 'snowdrop', 'orchid', 'pansy', 'iris'];
+const live = l => svg('-52 -52 104 104', C(0, 0, 47, '#fff').replace('<circle', '<circle opacity=".42"') + leaf2('#7cc37c'), 'fw') + svg('-52 -52 104 104', head(l.sp, l.a, l.b), 'fw hd ' + (UPRIGHT.includes(l.sp) ? 'sway' : 'spin'));
+const fw = (l, c = 'fw') => svg('-52 -52 104 104', C(0, 0, 47, '#fff').replace('<circle', '<circle opacity=".42"') + leaf2('#7cc37c') + head(l.sp, l.a, l.b), c);
+const mini = (cells) => svg('0 0 66 66', cells.map((v, i) => { const x = i % 3 * 22 + 1, y = (i / 3 | 0) * 22 + 1; return R(x, y, 20, 20, 4, v < 2 ? '#e39c38' : '#f7d97c') + (v % 2 ? `<path d="M${x + 6} ${y + 6}l8 8m0 -8l-8 8" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>` : ''); }).join(''));
+const miniF = (s, l) => s.replace('</svg>', l.map(([x, y, sp, c]) => T(`translate(${x * 22 + 11} ${y * 22 + 11}) scale(.21)`, head(sp, c, '#fff3b0'))).join('') + '</svg>');
+function drawGame() {
+  if (!G) return; const n = G.n;
+  $('gBack').innerHTML = ic('back'); $('gBack').setAttribute('aria-label', t('home')); $('gSet').innerHTML = ic('gear'); $('gSet').setAttribute('aria-label', t('settings'));
+  $('gLvL').textContent = G.kind === 'day' ? t('daily') : t('level'); $('gLv').textContent = G.kind === 'day' ? new Intl.DateTimeFormat(S.lang, { day: 'numeric', month: 'short' }).format(new Date(G.key + 'T12:00')) : S.lv; $('gScL').textContent = t('score');
+  $('rules').innerHTML = `<div>${miniF(mini([0, 1, 1, 1, 1, 3, 3, 3, 2]), [[0, 0, 'daisy', '#fff'], [2, 2, 'rose', '#ef5a5f']])}<span>${t('rule1')}</span></div><div>${miniF(mini([2, 1, 2, 1, 0, 1, 2, 1, 2]), [[1, 1, 'daisy', '#fff']])}<span>${t('rule2')}</span></div><div>${miniF(mini([1, 1, 1, 1, 0, 1, 1, 1, 1]), [[1, 1, 'daisy', '#fff']])}<span>${t('rule3')}</span></div>`;
+  $('board').classList.toggle('tiny', n > 10); $('game').classList.toggle('hard', n > 10); $('board').style.gridTemplateColumns = `repeat(${n},1fr)`; $('board').style.gridTemplateRows = `repeat(${n},1fr)`;
+  $('board').innerHTML = G.reg.map((g, i) => `<div class="cell" style="background:${G.look[g].bg}" data-i="${i}"></div>`).join(''); G.el = [...$('board').children]; G.cell.forEach((v, i) => v && paint(i)); if (G.area != null) lightArea(G.area);
+  $('coach').textContent = G.kind === 'lv' && S.lv < 4 ? t('coach') : ''; info(); powers(); panel(); fit();
+}
+function fit() { if (scr !== 'game') return; const m = $('mid'), h = m.clientHeight - $('tray').offsetHeight - ($('coach').textContent ? $('coach').offsetHeight : 0) - 16; $('board').style.setProperty('--bs', Math.max(190, h) + 'px'); }
+const fitRO = new ResizeObserver(fit); fitRO.observe($('mid'));
+function paint(i) { const v = G.cell[i]; G.el[i].innerHTML = v === 1 ? X : v === 2 ? live(G.look[G.reg[i]]) : ''; if (v === 2) G.el[i].style.setProperty('--d', -(i * 7 % 60) / 10 + 's'); }
+function info() {
+  $('gSc').textContent = G.score; $('lives').innerHTML = Array.from({ length: G.max }, (_, i) => svg('-24 -24 48 48', IC.butterfly, i >= G.lives ? 'gone' : '')).join(''); $('lives').setAttribute('aria-label', G.lives + '/' + G.max);
+  $('tray').innerHTML = G.look.map((l, g) => G.cell.some((v, i) => v === 2 && G.reg[i] === g) ? fw(l, '') : svg('-52 -52 104 104', times(6, i => T(`rotate(${i * 60})`, `<path d="${PETAL.round(43, 24)}" fill="${l.bg}"/>`)) + C(0, 0, 12, sh(l.bg, .45)))).join('');
+}
+const isSol = i => G.sol[i / G.n | 0] === i % G.n, flowersOn = () => G.cell.map((v, i) => v === 2 ? i : -1).filter(i => i >= 0);
+// spoken and floating cheers grow with the run of correct flowers in this puzzle
+const CHEER = [['nice', 'Nice!'], ['good', 'Good job!'], ['lovely', 'Lovely!'], ['great', 'Great!'], ['yay', 'Yay!'], ['welldone', 'Well done!'], ['sweet', 'So pretty!'], ['awesome', 'Awesome!'], ['wonderful', 'Wonderful!'], ['beautiful', 'Beautiful!'], ['amazing', 'Amazing!'], ['brilliant', 'Brilliant!'], ['fantastic', 'Fantastic!'], ['perfect', 'Perfect!'], ['incredible', 'Incredible!'], ['unstoppable', 'Unstoppable!']];
+const TIER = [[0, 5], [3, 10], [7, 14], [10, 16]]; let lastCheer = '';
+function cheer(i) {
+  G.run = (G.run || 0) + 1; const left = G.n - flowersOn().length, [a, b] = TIER[Math.min(3, G.run - 1 >> 1)], c = left === 1 ? ['lastone', 'Last one!'] : pick(CHEER.slice(a, b).filter(x => x[0] !== lastCheer)); lastCheer = c[0]; if (left) Snd.say(c[0], .12);
+  const e = document.createElement('div'), n = G.n, x = i % n, y = i / n | 0; e.className = 'cheerw'; e.textContent = left ? c[1] : 'Perfect!'; e.style.cssText = `left:${Math.min(76, Math.max(24, (x + .5) / n * 100))}%;top:${Math.max(9, y / n * 100)}%;--c:${pick(['#f0932a', '#e8638f', '#8d6be0', '#33a27a', '#3b8fd6'])}`; $('board').append(e); setTimeout(() => e.remove(), 1250);
+  for (let k = 0; k < 9; k++) { const s = document.createElement('i'), t = k * .7; s.className = 'spk'; s.style.cssText = `left:${(x + .5) / n * 100}%;top:${(y + .5) / n * 100}%;--x:${Math.cos(t) * 58}px;--y:${Math.sin(t) * 58}px;background:${TINTS[k][1]}`; $('board').append(s); setTimeout(() => s.remove(), 750); }
+  G.el.forEach((q, j) => { if (G.cell[j] === 2 && j !== i) { q.classList.remove('hop'); void q.offsetWidth; q.classList.add('hop'); } });
+}
+// tiles fly in from the lower left to the upper right
+function deal() {
+  const n = G.n, step = Math.min(75, 950 / (2 * n - 1)), me = G; G.busy = true; $('board').classList.add('deal'); G.el.forEach((e, i) => e.style.setProperty('--w', (i % n + n - 1 - (i / n | 0)) * step + 'ms'));
+  for (let k = 0; k < 2 * n - 1; k++) setTimeout(() => { if (G === me && scr === 'game') { Snd.lay(k, n); if (k % 4 === 0) buzz(5); } }, k * step + 60);
+  setTimeout(() => { if (G !== me) return; G.busy = false; $('board').classList.remove('deal'); if (scr === 'game' && $('modal').hidden) Snd.say('letsgo'); }, (2 * n - 1) * step + 430);
+}
+function place(i, helped) {
+  G.cell[i] = 2; paint(i); Snd.fx('flower'); buzz(18); if (!helped) G.score += 100 + Math.max(0, 75 - ((Date.now() - (G.tl || G.t0)) / 1000 | 0) * 3); G.tl = Date.now(); if (!helped) { S.row++; track('find'); track('row', S.row, true); }
+  if (!helped) cheer(i); clearArea(); info(); if (flowersOn().length === G.n) win(); else keep();
+}
+function tryFlower(i) {
+  if (G.over || G.cell[i] === 2) return; if (isSol(i)) return place(i);
+  G.cell[i] = 1; paint(i); G.lives--; G.lost++; S.row = 0; asks().forEach(q => { if (q.k === 'row' && q.p < q.n) q.p = 0; }); const e = G.el[i]; e.classList.add('bad'); setTimeout(() => e.classList.remove('bad'), 450); G.run = 0; Snd.fx('bad'); Snd.say(G.lives <= 0 ? 'tryagain' : G.lives === 1 ? 'careful' : pick(['oops', 'almost']), .15); buzz([40, 40, 60]); info(); toast(t('wrong'));
+  if (G.lives <= 0) { G.over = true; keep(); setTimeout(() => dialog(t('lose'), `<div class="art">${svg('-24 -24 48 48', IC.butterfly)}</div><button class="big" data-r>${t('retry')}</button><button class="big line" data-h>${t('home')}</button>`, 'c', null, { r: () => { S.cur && delete S.cur[G.kind]; G.kind === 'day' ? startDaily() : startLevel(); }, h: () => go('home') }), 600); } else keep();
+}
+/* one tap = X, two quick taps or a long press = flower, slide = paint or erase X */
+let P0 = null, lastTap = { i: -1, t: 0 };
+const cellAt = e => { const b = $('board').getBoundingClientRect(), k = (b.width - 12) / G.n, x = Math.floor((e.clientX - b.left - 6) / k), y = Math.floor((e.clientY - b.top - 6) / k); return x >= 0 && y >= 0 && x < G.n && y < G.n ? y * G.n + x : -1; };
+const setX = (i, v) => { if (i < 0 || G.cell[i] === 2 || G.cell[i] === v) return; G.cell[i] = v; paint(i); Snd.fx(v ? 'x' : 'un'); buzz(6); };
+$('board').addEventListener('pointerdown', e => {
+  if (!G || G.over || G.busy || P0) return; const i = cellAt(e); if (i < 0) return; if (mode === 'bouquet') { mode = null; panel(); } if (mode) return aimed(i); clearHint(); if (note) { note = null; panel(); } try { $('board').setPointerCapture(e.pointerId); } catch (_) { }
+  P0 = { id: e.pointerId, i, last: i, v: G.cell[i] === 1 ? 0 : 1, fl: G.cell[i] === 2, x: e.clientX, y: e.clientY, slid: false, hold: setTimeout(() => { if (P0 && !P0.slid && !P0.fl) { P0.done = true; tryFlower(i); } }, 520) };
+});
+$('board').addEventListener('pointermove', e => {
+  if (!P0 || P0.id !== e.pointerId || P0.done) return;
+  for (const q of (e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e])) { const n = Math.ceil(Math.hypot(q.clientX - P0.x, q.clientY - P0.y) / 8) || 1; for (let k = 1; k <= n; k++) { const i = cellAt({ clientX: P0.x + (q.clientX - P0.x) * k / n, clientY: P0.y + (q.clientY - P0.y) * k / n }); if (i >= 0 && i !== P0.last) { if (!P0.slid) { P0.slid = true; clearTimeout(P0.hold); setX(P0.i, P0.v); } setX(i, P0.v); P0.last = i; } } P0.x = q.clientX; P0.y = q.clientY; }
+});
+const endTap = e => {
+  if (!P0 || P0.id !== e.pointerId) return; const p = P0; P0 = null; clearTimeout(p.hold); if (p.done) return; if (p.slid) { keep(); return; } if (p.fl || e.type === 'pointercancel') return;
+  const n = performance.now(); if (lastTap.i === p.i && n - lastTap.t < 330) { lastTap = { i: -1, t: 0 }; return tryFlower(p.i); } lastTap = { i: p.i, t: n }; setX(p.i, p.v); keep();
+};
+$('board').addEventListener('pointerup', endTap); $('board').addEventListener('pointercancel', endTap);
+
+/* ---------- helpers ---------- */
+function powers() { $('powers').innerHTML = POWERS.map(([k, l]) => isOpen(k) ? `<button class="pw" data-k="${k}" aria-label="${t(k)}">${POWER[k]()}<b>${S.pow[k]}</b></button>` : `<button class="pw lk" data-k="${k}" aria-label="${t(k)}">${POWER[k]()}<span>Lv.${l}</span><i>${ic('lock')}</i></button>`).join(''); }
+$('powers').onclick = e => { const b = e.target.closest('button'); if (!b || G.over || G.busy) return; const k = b.dataset.k; Snd.fx('tap'); if (!isOpen(k)) return toast(t(k) + ' · ' + t('unlockAt', POWERS.find(p => p[0] === k)[1])); if (S.pow[k] < 1) return toast(t('none')); clearHint(); if (k === 'hint') return hint(); mode = k; panel(); };
+const spend = k => { S.pow[k]--; G.help++; powers(); };
+function panel() {
+  const el = $('panel'), show = mode || hintStep || note; el.hidden = !show; $('powers').hidden = !!show; if (!show) return;
+  const [i, m, b] = hintStep ? ['hint', hintStep.msg, `<button class="sm" data-a="ok">${t('apply')}</button>`] : mode ? [mode, t(mode + 'D'), `<button class="sm alt" data-a="no">${t('cancel')}</button>` + (mode === 'bouquet' ? `<button class="sm" data-a="use">${t('use')}</button>` : `<button class="sm" data-a="rnd">${ic('dice')}${t('random')}</button>`)] : ['bouquet', note, `<button class="sm" data-a="fine">${t('ok')}</button>`];
+  el.innerHTML = `<div class="hd">${POWER[i]()}<p>${m}</p></div><div class="row">${b}</div>`;
+}
+$('panel').onclick = e => { const a = e.target.closest('button')?.dataset.a; if (!a) return; Snd.fx('tap'); if (a === 'ok') { const h = hintStep; clearHint(); doStep(h); } if (a === 'use') bouquet(); if (a === 'fine') { note = null; panel(); } if (a === 'no') { mode = null; panel(); } if (a === 'rnd') aimed(-1); };
+function clearHint() { if (!hintStep) return; hintStep = null; G.el.forEach(e => e.classList.remove('dim', 'glow', 'mark')); panel(); }
+const need = i => G.cell[i] !== 2 && isSol(i);
+// what the player can still consider possible; wrong X's are ignored so advice is always true
+const state = () => ({ fl: flowersOn(), cand: G.cell.map((v, i) => v === 2 ? 0 : v === 1 && !isSol(i) ? 0 : 1) });
+const deep = () => ({ t: 'deep', src: [], place: G.cell.findIndex((_, i) => need(i)) });
+function nextStep() { const { fl, cand } = state(); let s = Puzzle.logicStep(G.n, G.reg, cand, fl), src = [], elim = []; while (s && s.t === 'nb') { src.push(...s.src); elim.push(...s.elim); s.elim.forEach(i => cand[i] = 0); s = Puzzle.logicStep(G.n, G.reg, cand, fl); } return src.length ? { t: 'nb', src, elim, more: true } : s || deep(); }
+// colour region of the first flower that logic reaches from here
+function nextArea() { const { fl, cand } = state(); for (let k = 0; k < 300; k++) { const s = Puzzle.logicStep(G.n, G.reg, cand, fl); if (!s) break; if (s.place != null) return G.reg[s.place]; s.elim.forEach(i => cand[i] = 0); } return G.reg[deep().place]; }
+const clearArea = () => { if (G.area == null) return; G.area = null; G.el.forEach(e => e.classList.remove('area')); };
+const lightArea = a => { G.area = a; G.el.forEach((e, i) => e.classList.toggle('area', G.reg[i] === a)); };
+function show(st, msg) { hintStep = { ...st, msg }; const hot = new Set(st.src), mk = new Set(st.elim || [st.place]); G.el.forEach((e, i) => { e.classList.toggle('glow', hot.has(i)); e.classList.toggle('mark', mk.has(i)); e.classList.toggle('dim', !hot.has(i) && !mk.has(i)); }); panel(); }
+function tell(s) { const k = s.t === 'one' ? 'h_one_' + s.k : s.t === 'fit' ? 'h_fit_' + s.a + s.b : 'h_' + s.t; show(s, t(k, s.count)); }
+function hint() { spend('hint'); tell(nextStep()); keep(); }
+function doStep(s) { if (s.elim) { s.elim.forEach((i, k) => setTimeout(() => { if (!G.cell[i]) { G.cell[i] = 1; paint(i); if (k % 2 === 0) Snd.fx('x'); } if (k === s.elim.length - 1) { keep(); if (s.more && !G.over && !hintStep) tell(nextStep()); } }, k * Math.min(45, 700 / s.elim.length))); } else place(s.place, true); }
+function aimed(i) {
+  const m = mode, left = G.cell.map((_, k) => k).filter(need); let l;
+  if (m === 'black') l = [i < 0 ? pick(left) : left.find(k => G.reg[k] === G.reg[i])];
+  else l = i < 0 ? Puzzle.shuffle([...left], Math.random).slice(0, 2) : left.filter(k => (k / G.n | 0) === (i / G.n | 0) || G.reg[k] === G.reg[i]);
+  l = l.filter(k => k != null); if (!l.length) return; mode = null; spend(m); panel(); l.forEach((k, j) => setTimeout(() => { if (G.over || G.cell[k] === 2) return; place(k, true); }, j * 420));
+}
+function bouquet() { mode = null; spend('bouquet'); lightArea(nextArea()); Snd.fx('gift'); note = t('bqArea'); panel(); keep(); }
+
+/* ---------- winning, streak, rewards ---------- */
+function confetti() { for (let i = 0; i < 26; i++) { const d = document.createElement('div'); d.className = 'conf'; const c = pick(TINTS); d.innerHTML = flowerIcon(pick(SPECIES), c[1], c[2], 0); d.style.cssText = `left:${Math.random() * 96}%;top:-40px;animation-duration:${1.8 + Math.random() * 1.8}s;animation-delay:${Math.random() * .7}s`; $('app').append(d); setTimeout(() => d.remove(), 4600); } }
+function win() {
+  G.over = true; G.score += G.lives * 100; S.total += G.score; keep(); info(); const day = G.kind === 'day', q = [], got = earn(day, !G.lost, !G.help);
+  if (day) { S.day = G.key; const k = pick(POWERS.map(p => p[0]).filter(isOpen)); S.pow[k]++; q.push(() => prize(t('won'), POWER[k](), t(k) + ' ×1', t(k === 'hint' ? 'daily' : k + 'D'))); } else S.lv++;
+  if (S.str.last !== dayStr()) {
+    S.str.cur = streakNow() + 1; S.str.last = dayStr(); S.str.best = Math.max(S.str.best, S.str.cur); q.push(() => go('streak'));
+    if (S.str.cur % 2 === 0) { const r = gardenPrize(); q.push(() => prize(t('gardenGift'), itemSvg(r), itemName(r), '', true)); }
+    if (S.str.cur % 7 === 0) { S.gifts++; q.push(() => prize(t('week'), svg('-24 -24 48 48', IC.gift), '', t('weekD'))); }
+  }
+  save(); setTimeout(() => { Snd.fx('win'); buzz([20, 40, 20, 40, 60]); confetti(); Snd.say(!G.lost && !G.help ? pick(['flawless', 'perfect']) : pick(['youdidit', 'congrats']), .5); }, 350);
+  const after = fin => { const f = q.shift(); if (f) { after.fin = fin; chain = () => after(fin); f(); } else { chain = null; fin(); } };
+  setTimeout(() => dialog(t('win'), `<div class="art" style="width:230px;height:130px">${svg('-120 -60 240 124', G.look.slice(0, 5).map((l, i) => T(`translate(${-88 + i * 44} ${[14, -8, -18, -8, 14][i]}) scale(${i === 2 ? .8 : .6})`, leaf2('#7cc37c') + head(l.sp, l.a, l.b))).join(''))}</div><h3 style="font-size:24px">${t('score')}: ${G.score}</h3><div class="pays">${got}</div><button class="big" data-n>${t(day ? 'cont' : 'next')}</button>${day ? '' : `<button class="big line" data-h>${t('home')}</button>`}`, 'c', null, { n: () => after(day ? () => go('home') : startLevel), h: () => after(() => go('home')) }), 1300);
+}
+let chain = null;
+function gardenPrize() { const r = Math.random(), k = r < .6 ? 'flower' : r < .78 ? 'furniture' : r < .88 ? 'tree' : r < .94 ? 'building' : 'fountain', o = CATALOG.filter(c => c.k === k), nw = o.filter(c => !S.inv.some(i => i.t === c.t && (c.k === 'flower' ? i.tint === c.tint : i.c[0] === c.c[0]))); return addItem(pick(nw.length ? nw : o)); }
+function prize(title, art, name, text, garden) { Snd.fx('gift'); const grew = garden && Garden.grow(true); dialog(title, `<div class="art">${art}</div>${name ? `<h3 style="font-size:22px">${esc(name)}</h3>` : ''}${text ? `<p>${text}</p>` : ''}${grew ? `<p>${t('zoneOpen')}</p>` : ''}<button class="big" data-c>${t('cont')}</button>${garden ? `<button class="big line" data-g>${t('toGarden')}</button>` : ''}`, 'c', null, { c: () => chain ? chain() : 0, g: () => { chain = null; go('garden', true); } }); }
+function streakScr() {
+  const c = streakNow(), inBlock = c ? (c - 1) % 7 + 1 : 0, start = c ? c - inBlock : 0, first = new Date(); first.setDate(first.getDate() + (S.off || 0) - (inBlock ? inBlock - 1 : 0) - (c && S.str.last !== dayStr() ? 1 : 0));
+  $('sBack').innerHTML = ic('back'); $('sT').textContent = t('streak');
+  $('sBody').innerHTML = `<div class="hero">${flowerIcon('sunflower', '#ffc93d', '#8a4a2a')}</div><div class="num">${c}</div><h3>${t('cur')}</h3><div class="pill">${t('best')}: ${S.str.best}</div><div class="days">${[1, 2, 3, 4, 5, 6, 7].map(d => { const w = new Date(first); w.setDate(w.getDate() + d - 1); const y = d <= inBlock; return `<div class="${y ? 'now' : ''}">${new Intl.DateTimeFormat(S.lang, { weekday: 'short' }).format(w).toUpperCase()}<i class="${y ? 'y' : d === 7 ? 'g' : ''}">${y ? ic('check') : d === 7 ? ic('gift') : ''}${(start + d) % 2 === 0 ? `<span class="bd">${flowerIcon('cosmos', '#ff9ec4', '#ffe27a')}</span>` : ''}</i></div>`; }).join('')}</div><p>${t('streakD')}</p>${S.gifts ? `<button class="pill" id="gifts" style="margin-top:8px;min-height:50px">${ic('gift')}<b>${t('week')} ×${S.gifts}</b></button>` : ''}${chain ? `<button class="big" id="sGo" style="margin-top:14px">${t('cont')}</button>` : ''}`;
+  if ($('gifts')) $('gifts').onclick = () => prize(t('week'), svg('-24 -24 48 48', IC.gift), '', t('weekD')); if ($('sGo')) $('sGo').onclick = () => { Snd.fx('tap'); chain && chain(); };
+}
+
+/* ---------- dialogs ---------- */
+function dialog(title, body, cls = '', onX, acts = {}) {
+  const m = $('modal'), still = m.hidden ? '' : ' still'; m.hidden = false; m.innerHTML = `<div class="dlg${still}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}${acts.x ? `<button data-x aria-label="${t('close')}">${ic('x')}</button>` : ''}</h2><div class="bd0 ${cls}">${body}</div></div>`;
+  m.onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const k in acts) if (k in b.dataset) { Snd.fx('tap'); if (k !== 'keep') m.hidden = true; acts[k](b); return; } if ('x' in b.dataset) { Snd.fx('tap'); m.hidden = true; onX && onX(); } };
+  return m;
+}
+const refresh = () => { applyPal(); if (scr === 'home') home(); if (scr === 'game') drawGame(); if (scr === 'streak') streakScr(); };
+let vTaps = 0;
+function settings() {
+  const o = S.opt, tg = [['music', 'music'], ['sound', 'sound'], ['voice', 'voice'], ['vibe', 'vibe']];
+  dialog(t('settings'), `<div class="tg">${tg.map(([k, i]) => `<button data-t="${k}" role="switch" aria-checked="${o[k]}">${svg('-24 -24 48 48', IC[i] + (o[k] ? '' : L('M-18 18L18 -18', 'var(--card)', 10) + L('M-18 18L18 -18', 'currentColor', 4.5)), 'ic')}<span class="sw ${o[k] ? 'y' : ''}">${t(o[k] ? 'on' : 'off')}</span>${t(k)}</button>`).join('')}</div>
+  <div><div class="lbl">${t('theme')}</div><div class="pals">${Object.keys(PALS).map(k => `<button data-p="${k}" class="${S.pal === k ? 'y' : ''}" aria-label="${k}">${[0, 6, 9, 8].map(i => `<i style="background:${PALS[k][i]}"></i>`).join('')}</button>`).join('')}</div></div>
+  <div class="sel"><span class="slb">${t('season')}</span><select id="skS" aria-label="${t('season')}">${['auto', ...SEASONS].map(k => `<option value="${k}"${S.sky.s === k ? ' selected' : ''}>${t(k)}</option>`).join('')}</select></div><div class="sel"><span class="slb">${t('hour')}</span><select id="skH" aria-label="${t('hour')}">${['auto', 'dayT', 'nightT'].map(k => `<option value="${k}"${S.sky.h === k ? ' selected' : ''}>${t(k)}</option>`).join('')}</select></div>
+  <div class="lst"><button data-nil>${ic('save')}${t('save')}<span class="go">${ic('next')}</span></button><button data-nil>${ic('share')}${t('share')}<span class="go">${ic('next')}</span></button></div>
+  <button class="big line" data-l>${t('language')}</button><button class="big line" data-nil>${t('feedback')}</button>
+  <div class="lnk"><button data-nil>${t('oss')}</button><button data-nil>${t('tos')}</button><button data-nil>${t('priv')}</button></div>
+  <div class="soc">${[['tiktok', 'TikTok'], ['x-twitter', 'X'], ['youtube', 'YouTube'], ['facebook-f', 'Facebook'], ['instagram', 'Instagram']].map(([i, n]) => `<button data-nil aria-label="${n}"><i class="fa-brands fa-${i}"></i></button>`).join('')}</div>
+  <button class="ver" data-v>${t('version')} ${VERSION}</button>`, '', undefined, { x: () => { } });
+  $('skS').onchange = e => { S.sky.s = e.target.value; save(); }; $('skH').onchange = e => { S.sky.h = e.target.value; save(); };
+  const old = $('modal').onclick; $('modal').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, top = $('modal').querySelector('.bd0').scrollTop, re = () => { settings(); $('modal').querySelector('.bd0').scrollTop = top; };
+    if ('nil' in d) return; if (d.t) { o[d.t] = !o[d.t]; save(); if (d.t === 'music') Snd.music(); if (d.t === 'vibe') buzz(30); Snd.fx('tap'); return re(); } if (d.p) { S.pal = d.p; save(); refresh(); Snd.fx('tap'); return re(); } if ('l' in d) return langs(); if ('v' in d) { if (++vTaps >= 5) { vTaps = 0; tester(); } return; } vTaps = 0; old(e); };
+}
+function langs() { dialog(t('language'), LANGS.map(([c, n]) => `<button class="big ${c === S.lang ? '' : 'line'}" data-s="${c}">${n}</button>`).join(''), '', undefined, { s: b => { S.lang = b.dataset.s; setLang(S.lang); save(); refresh(); settings(); }, x: settings }); }
+
+const AV_SP = ['daisy', 'rose', 'sunflower', 'tulip', 'sakura', 'violet', 'hibiscus', 'cosmos', 'lotus', 'peony', 'petunia', 'gerbera'], AV_BG = ['#a9dcc0', '#ffe3b0', '#ffc9d6', '#c9d8ff', '#d9c8f5', '#ffd0b0', '#bfe9f2', '#f5f0c0'];
+function profile(d = { ...S.av, name: S.name, country: S.country }, tab = 0) {
+  const names = (() => { try { return new Intl.DisplayNames([S.lang], { type: 'region' }); } catch (e) { return { of: c => c }; } })(), cs = COUNTRIES.includes(d.country) ? COUNTRIES : [d.country, ...COUNTRIES], nm = c => { try { return names.of(c); } catch (e) { return c; } };
+  const dots = (k, l) => `<div class="dots">${l.map(c => `<button data-k="${k}" data-v="${c}" class="${d[k] === c ? 'y' : ''}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`;
+  dialog(t('profile'), `<div class="who">${avatarArt(d)}<div class="nm"><input id="pname" maxlength="14" value="${esc(d.name)}" aria-label="${t('name')}" autocomplete="off"><label for="pname">${ic('pen')}</label></div></div>
+  <div class="tabs"><button data-tab="0" class="${tab ? '' : 'y'}">${t('avatar')}</button><button data-tab="1" class="${tab ? 'y' : ''}">${t('frame')}</button></div>
+  <div class="pick">${tab ? `<div class="g4">${[...fullKinds(), ...FRAMES.map((_, i) => i)].map(i => `<button data-k="frame" data-v="${i}" class="${d.frame === i ? 'y' : ''}" aria-label="${t('frame')} ${i}">${svg('-74 -74 148 148', R(-54, -54, 108, 108, 22, d.bg) + frameArt(i))}</button>`).join('')}</div><p style="font-size:14px;text-align:center">${t('albumD')}</p>` : `<div class="g4">${AV_SP.map(s => `<button data-k="sp" data-v="${s}" class="${d.sp === s ? 'y' : ''}" aria-label="${pickT(NAMES[s])}">${avatarArt({ ...d, sp: s }, 0).replace('-74 -74 148 148', '-56 -56 112 112')}</button>`).join('')}</div><div><div class="lbl">${t('petal')}</div>${dots('a', TINTS.map(c => c[1]))}</div><div><div class="lbl">${t('face')}</div><div class="dots f">${FACES.map(f => `<button data-k="face" data-v="${f}" class="${d.face === f ? 'y' : ''}" aria-label="${f}">${svg('-22 -21 44 44', face(f))}</button>`).join('')}</div></div><div><div class="lbl">${t('bg')}</div>${dots('bg', AV_BG)}</div>`}</div>
+  <div class="sel"><span>${flag(d.country)}</span><select id="pctry" aria-label="${t('country')}">${cs.map(c => `<option value="${c}"${c === d.country ? ' selected' : ''}>${esc(nm(c))}</option>`).join('')}</select></div>
+  <button class="big" data-ok>${t('confirm')}</button>`, '', undefined, { x: () => { }, ok: () => { S.name = (d.name || '').trim().slice(0, 14) || S.name; S.country = d.country; S.av = { sp: d.sp, a: d.a, b: d.b, bg: d.bg, face: d.face, frame: d.frame }; save(); refresh(); } });
+  $('pname').oninput = e => d.name = e.target.value; $('pctry').onchange = e => { d.country = e.target.value; redo(tab); };
+  const redo = tb => { const s = $('modal').querySelector('.bd0').scrollTop; profile(d, tb); $('modal').querySelector('.bd0').scrollTop = s; }, old = $('modal').onclick;
+  $('modal').onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = b.dataset; if (q.tab) { Snd.fx('tap'); return redo(+q.tab); } if (q.k) { d[q.k] = q.k === 'frame' && !isNaN(q.v) ? +q.v : q.v; if (q.k === 'a') d.b = TINTS.find(c => c[1] === q.v)[2]; Snd.fx('tap'); redo(tab); $('modal').querySelector('.who svg').classList.add('bump'); [...$('modal').querySelectorAll('.pick button')].find(x => x.dataset.k === q.k && x.dataset.v === q.v)?.classList.add('bump'); return; } old(e); };
+}
+/* hidden test menu: tap the version number five times */
+function tester() {
+  dialog(t('test'), `<div class="sel"><input id="tl" type="number" min="1" max="999" value="${S.lv}" aria-label="${t('level')}" style="flex:1;font:800 20px Nunito,sans-serif;border:0;background:none;color:inherit;min-height:46px"></div><button class="big" data-lv>${t('level')} →</button><button class="big line" data-day>+1 ${S.lang === 'tr' ? 'gün' : 'day'} (${dayStr()})</button><button class="big line" data-p>+5 ${t('hint')} / ${t('bouquet')} · +20 ${t('water')} · +300 ${t('pollen')}</button><button class="big line" data-g>+8 ${t('garden')}</button>`, '', undefined, { x: () => { }, lv: () => { S.lv = Math.max(1, Math.min(999, +$('tl').value | 0)); save(); go('home'); }, day: () => { S.off = (S.off || 0) + 1; save(); refresh(); tester(); }, p: () => { for (const k in S.pow) S.pow[k] += 5; S.water += 20; S.pollen += 300; if (S.breed) S.breed.left = 0; save(); refresh(); tester(); }, g: () => { for (let i = 0; i < 8; i++) gardenPrize(); save(); go('garden'); } });
+}
+
+/* ---------- boot ---------- */
+applyPal(); home();
+linkCloud(() => { setLang(S.lang); if (scr === 'home' && $('modal').hidden) { applyPal(); home(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && scr === 'home') home(); });

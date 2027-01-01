@@ -1,0 +1,41 @@
+# Flower Doku
+
+Çiçekli bir mantık bulmacası ve büyüyen bir bahçe. Her satıra, sütuna ve renge bir çiçek yerleştirilir; çiçekler birbirine değemez.
+
+- 200 hazır bölüm (5×5'ten 10×10'a), sonrası otomatik üretilir
+- Zor Günlük Görev, günlük seri, ipucu ve üç özel güç
+- Bahçe: sulama ve hasat, dükkân, albüm, çiçek melezleme, hayvanlar, hikâyeli ziyaretçiler, mini oyunlar, mevsimler ve gece
+- 6 dil: Türkçe, İngilizce, İspanyolca, Fransızca, Almanca, Rusça
+
+## Çalıştırma
+
+Derleme adımı yok. Klasörü basit bir sunucuyla aç:
+
+```
+python3 -m http.server 8000
+```
+
+Sonra tarayıcıda `http://localhost:8000` adresine git. `index.html` çift tıklanarak da açılır, ama o zaman sesli övgüler çalışmaz.
+
+## Dosyalar
+
+| Dosya | İçinde ne var |
+|---|---|
+| `index.html`, `style.css` | Ekranlar ve görünüm |
+| `puzzle.js` | Bulmaca üretici ve mantık çözücü (ipuçları da bunu kullanır) |
+| `levels.js`, `daily.js` | Hazır bölümler ve günlük görevler |
+| `game.js` | Bulmaca ekranı, ödüller, ayarlar, profil |
+| `garden.js` | Bahçenin çizimi, dokunma, ziyaretçiler, gece ışıkları |
+| `economy.js` | Su, polen, hasat, istekler, dükkân, albüm |
+| `life.js` | Mevsimler, hayvanlar, dostlar, melezleme, mini oyunlar |
+| `art.js`, `art2.js` | Bütün çizimler (SVG) |
+| `i18n.js`, `story.js` | Çeviriler ve hikâyeler |
+| `core.js` | Kayıt, renk paletleri, sesler |
+| `voice/` | Sesli övgüler |
+
+## Notlar
+
+- İlerleme tarayıcıda saklanır. Claude hesabına yedekleme yalnızca oyun Claude içinde açıldığında çalışır.
+- Hesap bağlama, geri bildirim, şartlar ve sosyal medya tuşları şimdilik bir şey yapmaz.
+- Ayarlar'daki sürüm yazısına 5 kez dokununca test menüsü açılır. Oyunu yayınlamadan önce kaldırılmalı (`game.js`, `tester`).
+- Sesli övgüler Kokoro-82M ses modeliyle üretildi (Apache 2.0).

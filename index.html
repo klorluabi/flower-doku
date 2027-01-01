@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Flower Doku</title>
+<meta name="claude:search" content="Flower Doku is a cozy flower logic puzzle game: place one flower in every row, column and colour region without any touching, like Queens or Star Battle, with 200 graded levels, a hard daily challenge, streaks and six languages. Its large pastel garden changes with seasons and night; players water beds, cross rare flowers, befriend visitors and animals, shop, fill an album and play mini games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/brands.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/fontawesome.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section id="home" class="scr on">
+    <div id="petals"></div>
+    <header class="top"><button id="avBtn" class="avbtn"></button><button id="stBtn" class="pill"></button><button id="setBtn" class="rnd"></button></header>
+    <h1 id="logo" aria-label="Flower Doku"></h1>
+    <div id="scene"></div>
+    <nav><button id="playBtn" class="big"></button><button id="dayBtn" class="big"></button><button id="garBtn" class="big green"></button></nav>
+  </section>
+  <section id="game" class="scr">
+    <header class="top"><button id="gBack" class="rnd"></button><div class="stat"><span id="gLvL"></span><b id="gLv"></b></div><div class="stat"><span id="gScL"></span><b id="gSc">0</b></div><button id="gSet" class="rnd"></button></header>
+    <div id="lives" class="pill"></div>
+    <div id="rules"></div>
+    <div id="mid"><div id="tray"></div><div id="board"></div><p id="coach"></p></div>
+    <div id="panel" hidden></div>
+    <div id="powers"></div>
+  </section>
+  <section id="streak" class="scr">
+    <header class="top"><button id="sBack" class="rnd"></button><h2 id="sT"></h2><i></i></header>
+    <div id="sBody"></div>
+  </section>
+  <section id="garden" class="scr">
+    <canvas id="gc"></canvas>
+    <div id="gUI">
+      <button id="gHome" class="rnd"></button>
+      <div id="gPurse"></div>
+      <div class="gr"><button id="gEdit" class="side"></button><button id="gAsk" class="side"></button><button id="gPlay" class="side"></button><button id="gSera" class="side"></button></div>
+      <div class="gl"><button id="gPals" class="side"></button><button id="gShop" class="side"></button><button id="gAlb" class="side"></button><button id="gShow" class="side"></button></div>
+      <p id="gTip"></p>
+      <div id="bag" hidden></div>
+      <div id="custom" hidden></div>
+    </div>
+  </section>
+  <div id="mini" hidden></div>
+  <div id="modal" hidden></div>
+  <div id="toast" role="status"></div>
+</main>
+<script src="puzzle.js"></script>
+<script src="levels.js"></script>
+<script src="daily.js"></script>
+<script src="i18n.js"></script>
+<script src="art.js"></script>
+<script src="art2.js"></script>
+<script src="story.js"></script>
+<script src="core.js"></script>
+<script src="economy.js"></script>
+<script src="life.js"></script>
+<script src="garden.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

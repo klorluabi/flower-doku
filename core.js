@@ -1,0 +1,95 @@
+// Flower Doku - saved state, palettes, sound, small helpers
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const pick = a => a[Math.random() * a.length | 0];
+const VERSION = '1.0.0', KEY = 'flowerdoku.save.v1', APP_START = Date.now();
+
+/* ---------- palettes: bg, grid line, card, soft, ink, deep, main, main text, logo, accent 1, accent 2 ---------- */
+const PALS = {
+  cream: ['#f7f2ee', '#f7e3d3', '#fffdf8', '#f9ede1', '#8a5452', '#6b4a55', '#f0932a', '#ffffff', '#8f5d3c', '#97a7fa', '#f7922b'],
+  rose: ['#fff0f3', '#fbd9e2', '#fffafb', '#fde6ec', '#9a4a68', '#7a3a58', '#e8638f', '#ffffff', '#b04a72', '#ffb35c', '#e8638f'],
+  lavender: ['#f3effc', '#e0d6f7', '#fdfbff', '#ebe3fa', '#6b538f', '#523d78', '#8d6be0', '#ffffff', '#6d4fb0', '#ff9ec4', '#ffc44f'],
+  mint: ['#ecf7ef', '#cfeadb', '#fbfffc', '#ddf2e4', '#3f7560', '#2f5b4b', '#33a27a', '#ffffff', '#2f7d62', '#ff9a7a', '#ffc44f'],
+  sky: ['#eaf5fc', '#cbe5f6', '#fbfeff', '#dceffa', '#3f6a8c', '#2f506f', '#3b8fd6', '#ffffff', '#35699c', '#ffc44f', '#ff8f9e'],
+  peach: ['#fff1e6', '#ffd9c0', '#fffaf5', '#ffe6d5', '#a0553f', '#7c4035', '#f2704f', '#ffffff', '#b8573a', '#ffc44f', '#ef6f94'],
+  citrus: ['#fbf8dd', '#eee7a8', '#fffef2', '#f5f0c4', '#6f6a2c', '#55511f', '#8fae2a', '#24300a', '#6f8420', '#ff9a45', '#ffd23f'],
+  night: ['#2c2440', '#3a3054', '#3d3358', '#4b4069', '#e9dcf5', '#f6ecff', '#ffb86b', '#3a2440', '#f3d9ea', '#ff9ec4', '#ffd65c']
+};
+const VARS = ['bg', 'line', 'card', 'soft', 'ink', 'deep', 'main', 'mainT', 'logo', 'a1', 'a2'];
+const applyPal = () => { const p = PALS[S.pal] || PALS.cream; VARS.forEach((v, i) => document.documentElement.style.setProperty('--' + v, p[i])); document.body.style.colorScheme = S.pal === 'night' ? 'dark' : 'light'; };
+
+/* ---------- state ---------- */
+const navLang = (navigator.language || 'en').slice(0, 2);
+const fresh = () => ({
+  at: 0, lv: 1, total: 0, lang: LANGS.some(l => l[0] === navLang) ? navLang : 'en', country: ((navigator.language || '').split('-')[1] || (navLang === 'tr' ? 'TR' : 'US')).slice(0, 2).toUpperCase(),
+  name: Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPRSTUVYZ23456789'[Math.random() * 29 | 0]).join(''),
+  av: { sp: 'daisy', a: '#fffaf2', b: '#ffc94a', bg: '#a9dcc0', face: 'smile', frame: 0 }, pal: 'cream', opt: { music: false, sound: true, voice: true, vibe: true },
+  pow: { hint: 5, black: 0, white: 0, bouquet: 0 }, unl: [], str: { cur: 0, best: 0, last: '' }, gifts: 0, day: '', off: 0, cur: null, zones: 1, nid: 20, water: 6, pollen: 60, harv: { d: '', n: 0 }, wellD: '', robD: '', asks: null, shop: null, album: [], row: 0, sky: { s: 'auto', h: 'auto' }, pets: {}, fr: {}, rare: {}, tales: [], breed: null, pity: 0, mini: { d: '', n: {}, best: {} }, gh: 0, lunaD: '', house: ['#fff0cf', '#d8648f', '#8d6bb0'],
+  inv: [
+    { id: 1, k: 'fountain', t: 'tiered', c: ['#f7ecdc', '#74d3e6', '#ff9ec4'], x: 650, y: 800 }, { id: 2, k: 'furniture', t: 'bench', c: ['#f2a7bd', '#fff0c9'], x: 915, y: 712 }, { id: 3, k: 'building', t: 'well', c: ['#fff0cf', '#d8648f', '#8d6bb0'], x: 330, y: 345 },
+    { id: 5, k: 'tree', t: 'topiary', c: ['#8fd3a5', '#b98560'], x: 1010, y: 350 },
+    { id: 6, k: 'flower', t: 'tulip', c: ['#ff9ec4', '#ffe27a'], tint: 'pink', bed: 0 }, { id: 7, k: 'flower', t: 'daisy', c: ['#fffaf2', '#ffc94a'], tint: 'white' }, { id: 8, k: 'flower', t: 'violet', c: ['#9b6fdc', '#ffd65c'], tint: 'purple', bed: 1 },
+    { id: 9, k: 'flower', t: 'rose', c: ['#ef5a5f', '#ffd65c'], tint: 'red' }, { id: 10, k: 'flower', t: 'sunflower', c: ['#ffd64a', '#f39a35'], tint: 'yellow' }].map(i => ({ s: 1, f: 0, ...i }))
+});
+const merge = o => { const d = fresh(); for (const k in o) if (k in d) d[k] = (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k])) ? { ...d[k], ...o[k] } : o[k];
+  // older saves kept one flower per hole; now one flower kind fills a whole bed
+  const used = new Set(d.inv.filter(i => i.bed != null).map(i => i.bed)); d.inv.forEach(i => { if (i.slot == null) return; const b = i.slot >> 3; delete i.slot; if (!used.has(b)) { used.add(b); i.bed = b; } });
+  d.inv = d.inv.filter(i => !(i.id === 4 && i.t === 'lamp')); // the starter lamp was dropped once the garden got its own lights
+  d.inv.forEach(i => { const k = i.t + ':' + i.tint; if (i.k === 'flower' && i.tint && !d.album.includes(k)) d.album.push(k); }); return d; };
+let S = merge({}), cloud = null, cloudT = 0;
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) S = merge(s); } catch (e) { }
+setLang(S.lang);
+function save() {
+  S.at = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { }
+  if (cloud) { clearTimeout(cloudT); cloudT = setTimeout(pushCloud, 2500); }
+}
+let pushing = false;
+async function pushCloud() { if (pushing) { cloudT = setTimeout(pushCloud, 1500); return; } pushing = true; try { await cloud.set({ json: JSON.stringify(S), at: S.at }); } catch (e) { } pushing = false; }
+// the player's own private copy, so progress survives a cleared browser or a new phone
+async function linkCloud(onNewer) {
+  try {
+    if (!window.claude?.use) return;
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); if (!db || !user) return;
+    const id = await user.id(); if (!id) return;
+    const doc = db.doc('data/users/' + id + '/save'), snap = await doc.get();
+    if (snap.metadata?.fromCache) return;
+    cloud = doc;
+    if (snap.exists) {
+      const d = snap.data(), o = merge(JSON.parse(d.json)), prog = s => s.lv * 1000 + s.inv.length * 10 + s.str.best;
+      if (prog(o) > prog(S) || (d.at > S.at && prog(o) === prog(S))) { S = o; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } onNewer(); return; }
+    }
+    if (S.at) pushCloud();
+  } catch (e) { }
+}
+const dayStr = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add + (S.off || 0)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const streakNow = () => S.str.last === dayStr() || S.str.last === dayStr(-1) ? S.str.cur : 0;
+
+/* ---------- sound ---------- */
+const Snd = (() => {
+  let ac, master, timer, step = 0, nextT = 0;
+  const ctx = () => { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); master = ac.createGain(); master.gain.value = .6; master.connect(ac.destination); } if (ac.state === 'suspended') ac.resume().catch(() => { }); return ac; };
+  function tone(f, at, dur, type = 'sine', vol = .15, to) { if (!ctx()) return; const o = ac.createOscillator(), g = ac.createGain(), T0 = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, T0); if (to) o.frequency.exponentialRampToValueAtTime(to, T0 + dur); g.gain.setValueAtTime(.0001, T0); g.gain.exponentialRampToValueAtTime(vol, T0 + .012); g.gain.exponentialRampToValueAtTime(.0001, T0 + dur); o.connect(g).connect(master); o.start(T0); o.stop(T0 + dur + .03); }
+  const fx = {
+    x: () => tone(520, 0, .07, 'triangle', .1), un: () => tone(340, 0, .07, 'triangle', .08), tap: () => tone(660, 0, .06, 'sine', .09),
+    flower: () => [523, 659, 784].forEach((f, i) => tone(f, i * .07, .28, 'triangle', .13)), bad: () => { tone(220, 0, .22, 'sawtooth', .07, 130); tone(160, .1, .25, 'triangle', .12); },
+    win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * .1, .4, 'triangle', .13)), gift: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * .09, .45, 'sine', .13)),
+    poof: () => { tone(900, 0, .2, 'sine', .1, 200); tone(180, .02, .18, 'triangle', .12); }, whee: () => tone(420, 0, .55, 'sine', .12, 1500), pet: () => [660, 880, 990].forEach((f, i) => tone(f, i * .08, .16, 'sine', .11, f * 1.15)), water: () => [900, 700, 1000, 800].forEach((f, i) => tone(f, i * .07, .12, 'sine', .08, f * .6)), plant: () => { tone(200, 0, .1, 'triangle', .15); tone(600, .07, .18, 'sine', .1); }
+  };
+  // little mumbled syllables: a buzzy voice through a moving vowel filter
+  function mumble(p, vol) { if (!S.opt.voice || !ctx()) return; const t0 = ac.currentTime, o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(), f = p * (.85 + Math.random() * .4), d = .08 + Math.random() * .08; o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t0); o.frequency.linearRampToValueAtTime(f * (.85 + Math.random() * .3), t0 + d); b.type = 'bandpass'; b.Q.value = 4; b.frequency.setValueAtTime(400 + Math.random() * 500, t0); b.frequency.linearRampToValueAtTime(700 + Math.random() * 900, t0 + d); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(.001, vol), t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(b).connect(g).connect(master); o.start(t0); o.stop(t0 + d + .02); }
+  const CH = [[262, 330, 392, 494], [220, 262, 330, 392], [175, 220, 262, 330], [196, 247, 294, 392]];
+  function tick() { while (nextT < ac.currentTime + .5) { const c = CH[(step >> 3) % 4], at = Math.max(0, nextT - ac.currentTime); if (step % 8 === 0) { tone(c[0] / 2, at, 2.4, 'sine', .07); } if (step % 2 === 0 || Math.random() < .35) tone(c[[0, 2, 1, 3, 2, 1, 3, 2][step % 8]] * (Math.random() < .25 ? 4 : 2), at, .9, 'sine', .035); step++; nextT += .34; } }
+  function music() { clearInterval(timer); timer = 0; if (S.opt.music && ctx()) { nextT = ac.currentTime + .1; tick(); timer = setInterval(() => { if (!document.hidden) tick(); else nextT = ac.currentTime + .2; }, 200); } }
+  // spoken cheers: short recordings in voice/, decoded once
+  const lines = {}; let talking = null, talkT = 0;
+  const load = k => lines[k] || (lines[k] = fetch('voice/' + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => ctx().decodeAudioData(b, y, n))).catch(() => { delete lines[k]; return null; }));
+  async function say(k, wait = 0) { if (!S.opt.voice || !ctx()) return; const id = ++talkT, b = await load(k); if (!b || id !== talkT) return; try { talking?.stop(); } catch (e) { } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = 1.15; s.connect(g).connect(master); s.start(ac.currentTime + wait); talking = s; }
+  const lay = (i, n) => S.opt.sound && (tone(330 * Math.pow(2, [0, 2, 4, 7, 9][i % 5] / 12 + (i / 5 | 0) / 2.2), 0, .13, 'triangle', .075), tone(1400 + i * 60, 0, .035, 'sine', .03));
+  return { say, lay, preload: l => l.forEach(load), fx: k => S.opt.sound && fx[k](), mumble, music, wake: () => { ctx(); if (S.opt.music && !timer) music(); } };
+})();
+addEventListener('pointerdown', () => Snd.wake(), { once: true });
+const buzz = p => { if (S.opt.vibe) try { navigator.vibrate?.(p); } catch (e) { } };
+
+let toastT;
+const toast = m => { const e = $('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2400); };
