@@ -188,7 +188,7 @@ const Garden = (() => {
     for (const [x, y, r] of [[694, 133, 150], [536, 257, 130], [760, 252, 140], [690, 300, 190]]) add(x, y, r, WARM, .9, 60);
     for (const l of LIGHTS) if (open(l.z)) add(l.x, l.y, l.r, l.c, l.a, l.h);
     for (const it of S.inv) if (it.x != null) { const y = { lamp: 148, lantern: 62, robot: 92, balloon: 60, teahouse: 70, cottage: 90, tower: 130, greenhouse: 90, gazebo: 110, windmill: 92, shed: 70, cakestand: 90, gramophone: 70 }[it.t]; if (y) add(it.x, it.y - y * it.s, (it.t === 'lamp' ? 300 : 230) * it.s, WARM, .9 + Math.sin(now * 3 + it.x) * .05, (it.t === 'lamp' ? 95 : 60) * it.s); else if (it.k === 'fountain') add(it.x, it.y - 50, 230, '#8fdcff', .8, 90); }
-    for (const b of BEDS) if (open(b.z)) { const f = flowerIn(b.id), c = f && RARE[f.t]?.glow; add(b.x, b.y - 20, 250, c || '#ffdcae', c ? .95 : .32, c ? 210 : 0); }
+    for (const b of BEDS) if (open(b.z)) { const f = flowerIn(b.id), c = f && glowOf(f.t); add(b.x, b.y - 20, 250, c || '#ffdcae', c ? .95 : .32, c ? 210 : 0); }
     for (const p of people) if (p.i === 14 && p.st !== 'gone') add(p.x, p.y - 60, 170, '#b9c4ff', .8, 60);
   }
   function sky() {

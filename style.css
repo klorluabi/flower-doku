@@ -143,9 +143,11 @@ button.ask{width:100%;text-align:left}.ask small,.alb small{font-size:13px;line-
 @media(max-width:380px){#rules svg{width:30px}#rules div{font-size:12px;padding:5px 4px;gap:5px}#rules{gap:5px;padding:6px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.lrow{position:relative;display:flex;justify-content:center;align-items:center;flex:none;width:100%}#gUndo{position:absolute;right:0;top:50%;margin-top:-22px;width:44px;height:44px}#gUndo:disabled{opacity:.35;box-shadow:none}#gUndo[hidden]{display:none}
+#powers{grid-template-columns:repeat(5,1fr);gap:4px}#powers .pw{width:clamp(54px,16vw,66px);height:clamp(54px,16vw,66px)}.pw.un{background:var(--main);color:var(--mainT)}.pw.un>svg{width:34px;height:34px}.pw.un:disabled{background:var(--card);color:var(--ink);opacity:.4;box-shadow:none}
 #board .rl{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);pointer-events:none;overflow:visible;z-index:1;transition:opacity .4s}#board.deal .rl{opacity:0}
 #board.tut .cell{opacity:.38;transition:opacity .3s}#board.tut .cell.now,#board.tut .cell.given{opacity:1}#board.tut .cell.now{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--main);z-index:2}
 #hand{position:absolute;width:54px;height:60px;margin:-6px 0 0 -18px;pointer-events:none;z-index:6;filter:drop-shadow(0 3px 4px rgb(80 50 40/.35))}#hand.sl{animation:hsl 2s ease-in-out infinite}#hand.tp{animation:htp 1.5s ease-in-out infinite}
 @keyframes hsl{0%{transform:translate(0,0);opacity:0}15%{transform:translate(0,0);opacity:1}75%{transform:translate(var(--hx),var(--hy));opacity:1}100%{transform:translate(var(--hx),var(--hy));opacity:0}}@keyframes htp{0%,24%,48%,100%{transform:none}12%,36%{transform:translateY(-9px) scale(1.06)}}
 .side.lk{opacity:.72}.side.lk .ic{width:22px;height:22px}.side[hidden]{display:none}
+.wkh{margin-top:20px;font-size:20px!important}.wkr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;margin-top:4px}.wkr>div{display:grid;justify-items:center;align-content:start;gap:3px;font-size:11.5px;line-height:1.1}.wkr svg{width:min(14vw,58px)}.nx svg{filter:brightness(0) opacity(.45)}.no.nx{opacity:1}.wkr .no:not(.nx){opacity:.55}.alb .full>svg{width:58px}
+.box svg{animation:boxy 1.1s ease-in-out infinite}@keyframes boxy{0%,60%,100%{transform:none}70%{transform:rotate(-7deg) scale(1.05)}80%{transform:rotate(7deg) scale(1.05)}90%{transform:rotate(-4deg)}}.wkp span{display:flex;align-items:center;gap:5px;font-weight:900}.wkp svg{width:40px;height:40px}

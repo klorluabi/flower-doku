@@ -9,9 +9,12 @@ function addItem(o) { const it = { s: 1, f: 0, ...o, c: [...o.c], id: S.nid++ };
 /* album: 38 kinds x 10 colours, a full kind unlocks its golden frame */
 const kindCount = sp => S.album.filter(a => a.split(':')[0] === sp).length, fullKinds = () => SPECIES.filter(sp => kindCount(sp) === TINTS.length);
 function collect(it) { if (!it.tint) return; const k = it.t + ':' + it.tint; if (S.album.includes(k)) return; S.album.push(k); if (kindCount(it.t) === TINTS.length) setTimeout(() => { toast(t('albumNew')); Snd.fx('gift'); }, 1200); }
+// streak flowers: owned ones in colour, the next one as a shadow
+const weekRow = () => WEEKS.map((k, i) => { const own = S.wk.includes(k), nx = !own && WEEKS.findIndex(x => !S.wk.includes(x)) === i; return `<div class="${own ? 'full' : 'no'}${nx ? ' nx' : ''}">${own || nx ? svg('-52 -52 104 104', head(k)) : svg('-52 -52 104 104', C(0, 0, 36, '#d8cfd2', '#c4babd', 4))}<b>${own ? esc(pickT(NAMES[k])) : '???'}</b></div>`; }).join('');
+const weekPage = () => `<h3 style="text-align:center;font-weight:900;font-size:20px">${t('weeks')} ${S.wk.length}/${WEEKS.length}</h3><p class="mid" style="margin-top:-8px">${t('weeksD')}</p><div class="alb">${weekRow()}</div>`;
 function albumBox() {
   const has = new Set(S.album), order = [...SPECIES].sort((a, b) => kindCount(b) - kindCount(a));
-  dialog(t('album'), `<p class="mid">${t('albumD')}<br><b>${t('albumN', S.album.length)}</b></p>${rarePage()}<div class="alb">${order.map(sp => { const own = TINTS.filter(c => has.has(sp + ':' + c[0])), c = own[0] || ['', '#d8cfd2', '#c4babd']; return `<div class="${own.length === 10 ? 'full' : own.length ? '' : 'no'}">${flowerIcon(sp, c[1], c[2], own.length ? 1 : 0)}<b>${esc(pickT(NAMES[sp]))}</b><span class="tin">${TINTS.map(x => `<i style="${has.has(sp + ':' + x[0]) ? 'background:' + x[1] : ''}"></i>`).join('')}</span></div>`; }).join('')}</div>`, '', undefined, { x: () => { } });
+  dialog(t('album'), `<p class="mid">${t('albumD')}<br><b>${t('albumN', S.album.length)}</b></p>${weekPage()}${rarePage()}<div class="alb">${order.map(sp => { const own = TINTS.filter(c => has.has(sp + ':' + c[0])), c = own[0] || ['', '#d8cfd2', '#c4babd']; return `<div class="${own.length === 10 ? 'full' : own.length ? '' : 'no'}">${flowerIcon(sp, c[1], c[2], own.length ? 1 : 0)}<b>${esc(pickT(NAMES[sp]))}</b><span class="tin">${TINTS.map(x => `<i style="${has.has(sp + ':' + x[0]) ? 'background:' + x[1] : ''}"></i>`).join('')}</span></div>`; }).join('')}</div>`, '', undefined, { x: () => { } });
 }
 
 /* shop: 8 things a day, always one with a power while you still miss some */
