@@ -94,8 +94,8 @@ const Puzzle = (() => {
     }
     return confine(2) || confine(3);
   }
-  function grade(n, reg) {
-    const cand = Array(n * n).fill(1), fl = []; let score = 0, hard = 0, guard = 0;
+  function grade(n, reg, start = []) { // start: flowers that are on the board from the beginning
+    const cand = Array(n * n).fill(1), fl = [...start]; start.forEach(i => cand[i] = 0); let score = 0, hard = 0, guard = 0;
     while (fl.length < n && guard++ < 400) {
       const s = logicStep(n, reg, cand, fl); if (!s) return null;
       if (s.elim) { s.elim.forEach(i => cand[i] = 0); } else { fl.push(s.place); cand[s.place] = 0; }

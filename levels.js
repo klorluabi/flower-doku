@@ -1001,3 +1001,5 @@ const LEVELS = [
 '12:hhhaaaddddddechhbbbffffdecehffffdfddeeehffffddddeehhhhfddfddheeehffffffghehehhhfhffghhhhhhhfhhhhlhjjhhhfhiiiljjjkkhhhhhillljjkhhhhhillljkkkhhhhh:egbjahlikdfc',
 '12:agggggbbggggaggggggbggjgacccdgbbggjgdcdddgggggjjddddfgeejgjjddddfhjjjgjjfffdfhjljggjffddfhjljjjjfffffhjllljikkkkkjjjljjjkkkjjjjjljljkkkkkkkllllj:ahbdgekfljci'
 ];
+// flower already planted at the start of levels 1-100: its row as a letter, - for none (every tenth level stays hard)
+const GIVEN = 'abcbbcede-bbfafbaec-bbbcfdcde-gbfcafbde-bbdbcgfga-ghhbdacde-cbeageech-bbiiicgbb-igddhacdb-gecedcicd-';

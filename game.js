@@ -67,6 +67,7 @@ const day3 = k => k === 'day' && standing('beehive') ? 4 : 3;
 function setup(p, kind, key, seed) {
   G = { ...p, kind, key, cell: Array(p.n * p.n).fill(0), lives: day3(kind), max: day3(kind), lost: 0, help: 0, score: 0, t0: Date.now(), look: dress(p, seed), over: false };
   const c = S.cur && S.cur[kind]; if (c && c.key === key && c.cell.length === G.cell.length) { G.cell = [...c.cell].map(Number); G.lives = c.lives; G.score = c.score; G.lost = c.lost || 0; G.help = c.help || 0; G.max = Math.max(G.max, G.lives); }
+  const gv = kind === 'lv' ? GIVEN[+key.slice(1) - 1] : ''; if (gv && gv !== '-') { const y = gv.charCodeAt(0) - 97; G.given = y * p.n + p.sol[y]; G.cell[G.given] = 2; }
   mode = hintStep = note = null; go('game'); deal(); Snd.preload(['letsgo', 'nice', 'good', 'lovely', 'great', 'yay', 'lastone', 'oops', 'youdidit']);
 }
 function startLevel() { setup(levelPuzzle(S.lv), 'lv', 'c' + S.lv, S.lv * 7 + 3); unlockCheck(); }
@@ -94,7 +95,8 @@ function drawGame() {
   $('rules').innerHTML = `<div>${miniF(mini([0, 1, 1, 1, 1, 3, 3, 3, 2]), [[0, 0, 'daisy', '#fff'], [2, 2, 'rose', '#ef5a5f']])}<span>${t('rule1')}</span></div><div>${miniF(mini([2, 1, 2, 1, 0, 1, 2, 1, 2]), [[1, 1, 'daisy', '#fff']])}<span>${t('rule2')}</span></div><div>${miniF(mini([1, 1, 1, 1, 0, 1, 1, 1, 1]), [[1, 1, 'daisy', '#fff']])}<span>${t('rule3')}</span></div>`;
   $('board').classList.toggle('tiny', n > 10); $('game').classList.toggle('hard', n > 10); $('board').style.gridTemplateColumns = `repeat(${n},1fr)`; $('board').style.gridTemplateRows = `repeat(${n},1fr)`;
   $('board').innerHTML = G.reg.map((g, i) => `<div class="cell" style="background:${G.look[g].bg}" data-i="${i}"></div>`).join(''); G.el = [...$('board').children]; G.cell.forEach((v, i) => v && paint(i)); if (G.area != null) lightArea(G.area);
-  $('coach').textContent = G.kind === 'lv' && S.lv < 4 ? t('coach') : ''; info(); powers(); panel(); fit();
+  if (G.given != null) G.el[G.given].classList.add('given');
+  $('coach').textContent = G.kind === 'lv' && S.lv < 4 ? t('coach') + (G.given != null ? ' ' + t('givenD') : '') : ''; info(); powers(); panel(); fit();
 }
 function fit() { if (scr !== 'game') return; const m = $('mid'), h = m.clientHeight - $('tray').offsetHeight - ($('coach').textContent ? $('coach').offsetHeight : 0) - 16; $('board').style.setProperty('--bs', Math.max(190, h) + 'px'); }
 const fitRO = new ResizeObserver(fit); fitRO.observe($('mid'));
