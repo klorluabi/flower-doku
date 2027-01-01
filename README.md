@@ -58,3 +58,7 @@ Kurallar `ads.js` dosyasının başındaki `ADS` içindedir: 10. seviyeden sonra
 - Hesap bağlama, geri bildirim, şartlar ve sosyal medya tuşları şimdilik bir şey yapmaz.
 - Ayarlar'daki sürüm yazısına 5 kez dokununca test menüsü açılır. Oyunu yayınlamadan önce kaldırılmalı (`game.js`, `tester`).
 - Sesli övgüler Kokoro-82M ses modeliyle üretildi (Apache 2.0).
+
+## Music
+
+The five tunes in `music/` were written for this game. They are played with the CC0 recordings of [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios (upright piano by Simon Dalzell, Ivy Audio).

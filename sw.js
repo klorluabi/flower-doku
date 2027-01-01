@@ -1,6 +1,6 @@
 // TulipDoku - keeps a copy of the game on the phone so it opens without internet.
 // Online, the newest files always win; the copy is only the fallback.
-const CACHE = 'flowerdoku-28';
+const CACHE = 'flowerdoku-29';
 const FILES = [
   './',
   'index.html',
@@ -28,6 +28,13 @@ const FILES = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-180.png',
+  'music/1.mp3',
+  'music/2.mp3',
+  'music/3.mp3',
+  'music/4.mp3',
+  'music/5.mp3',
+  'voice/xon.mp3',
+  'voice/xoff.mp3',
   'voice/almost.mp3',
   'voice/almost2.mp3',
   'voice/amazing.mp3',

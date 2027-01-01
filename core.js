@@ -77,20 +77,33 @@ const streakNow = () => S.str.last === dayStr() || S.str.last === dayStr(-1) ? S
 
 /* ---------- sound ---------- */
 const Snd = (() => {
-  let ac, master, timer, step = 0, nextT = 0;
+  let ac, master, timer;
   const ctx = () => { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); master = ac.createGain(); master.gain.value = .6; master.connect(ac.destination); } if (ac.state === 'suspended') ac.resume().catch(() => { }); return ac; };
   function tone(f, at, dur, type = 'sine', vol = .15, to) { if (!ctx()) return; const o = ac.createOscillator(), g = ac.createGain(), T0 = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, T0); if (to) o.frequency.exponentialRampToValueAtTime(to, T0 + dur); g.gain.setValueAtTime(.0001, T0); g.gain.exponentialRampToValueAtTime(vol, T0 + .012); g.gain.exponentialRampToValueAtTime(.0001, T0 + dur); o.connect(g).connect(master); o.start(T0); o.stop(T0 + dur + .03); }
   const fx = {
-    x: () => tone(520, 0, .07, 'triangle', .1), un: () => tone(340, 0, .07, 'triangle', .08), tap: () => tone(660, 0, .06, 'sine', .09),
+    x: () => clip('xon'), un: () => clip('xoff'), tap: () => tone(660, 0, .06, 'sine', .09),
     flower: () => [523, 659, 784].forEach((f, i) => tone(f, i * .07, .28, 'triangle', .13)), bad: () => { tone(220, 0, .22, 'sawtooth', .07, 130); tone(160, .1, .25, 'triangle', .12); },
     win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * .1, .4, 'triangle', .13)), gift: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * .09, .45, 'sine', .13)),
     poof: () => { tone(900, 0, .2, 'sine', .1, 200); tone(180, .02, .18, 'triangle', .12); }, whee: () => tone(420, 0, .55, 'sine', .12, 1500), pet: () => [660, 880, 990].forEach((f, i) => tone(f, i * .08, .16, 'sine', .11, f * 1.15)), water: () => [900, 700, 1000, 800].forEach((f, i) => tone(f, i * .07, .12, 'sine', .08, f * .6)), plant: () => { tone(200, 0, .1, 'triangle', .15); tone(600, .07, .18, 'sine', .1); }
   };
   // little mumbled syllables: a buzzy voice through a moving vowel filter
   function mumble(p, vol) { if (!S.opt.voice || !ctx()) return; const t0 = ac.currentTime, o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(), f = p * (.85 + Math.random() * .4), d = .08 + Math.random() * .08; o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t0); o.frequency.linearRampToValueAtTime(f * (.85 + Math.random() * .3), t0 + d); b.type = 'bandpass'; b.Q.value = 4; b.frequency.setValueAtTime(400 + Math.random() * 500, t0); b.frequency.linearRampToValueAtTime(700 + Math.random() * 900, t0 + d); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(.001, vol), t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(b).connect(g).connect(master); o.start(t0); o.stop(t0 + d + .02); }
-  const CH = [[262, 330, 392, 494], [220, 262, 330, 392], [175, 220, 262, 330], [196, 247, 294, 392]];
-  function tick() { while (nextT < ac.currentTime + .5) { const c = CH[(step >> 3) % 4], at = Math.max(0, nextT - ac.currentTime); if (step % 8 === 0) { tone(c[0] / 2, at, 2.4, 'sine', .07); } if (step % 2 === 0 || Math.random() < .35) tone(c[[0, 2, 1, 3, 2, 1, 3, 2][step % 8]] * (Math.random() < .25 ? 4 : 2), at, .9, 'sine', .035); step++; nextT += .34; } }
-  function music() { clearInterval(timer); timer = 0; if (S.opt.music && ctx()) { nextT = ac.currentTime + .1; tick(); timer = setInterval(() => { if (!document.hidden) tick(); else nextT = ac.currentTime + .2; }, 200); } }
+  // the five tunes in music/ follow each other for ever: one rings out on its last chord while the next one starts softly.
+  // They are decoded at a lower rate to stay light on the phone, and played here instead of an <audio> tag so no player shows up in the notifications.
+  const TUNES = 5, RING = 2.4; let tune = null, want = 0;
+  const fetchTune = n => fetch('music/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000).decodeAudioData(b, y, n)));
+  const stopTune = (q, d) => { if (!q) return; const T = ac.currentTime; q.g.gain.cancelScheduledValues(T); q.g.gain.setValueAtTime(q.g.gain.value, T); q.g.gain.linearRampToValueAtTime(0, T + d); try { q.s.stop(T + d + .05); } catch (e) { } };
+  function startTune(b, n, at, id) {
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.connect(g).connect(master); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(MVOL, at + 1.4); s.start(at); tune = { s, g, n, end: at + b.duration - RING }; S.tune = n;
+    const nx = n % TUNES + 1; let nb = null, busy = false; clearInterval(timer); timer = setInterval(() => { if (id !== want) return; const left = tune.end - ac.currentTime; if (left < 25 && !nb && !busy) { busy = true; fetchTune(nx).then(x => nb = x).catch(() => { }).finally(() => busy = false); } if (left < 1 && nb) startTune(nb, nx, Math.max(ac.currentTime + .05, tune.end), id); else if (left < -6 && !busy) startTune(b, n, ac.currentTime + .05, id); }, 300);
+  }
+  const MVOL = .5;
+  async function music() { // called again and again: starts when it should play, stops when it should not
+    if (!S.opt.music) { want++; clearInterval(timer); timer = 0; stopTune(tune, .5); tune = null; return; }
+    if (tune || timer || !ctx()) return; const id = ++want, n = (S.tune || 0) % TUNES + 1; timer = setInterval(() => { }, 1e6);
+    try { const b = await fetchTune(n); if (id === want) startTune(b, n, ac.currentTime + .05, id); } catch (e) { if (id === want) { clearInterval(timer); timer = 0; setTimeout(() => { if (id === want) music(); }, 20000); } }
+  }
+  document.addEventListener('visibilitychange', () => { if (ac) document.hidden || hushed ? ac.suspend() : ac.resume().catch(() => { }); });
   // spoken cheers: short recordings in voice/, decoded once
   const lines = {}; let talking = null, talkT = 0;
   const load = k => lines[k] || (lines[k] = fetch('voice/' + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => { const c = ac || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100); c.decodeAudioData(b, y, n); })).catch(() => { delete lines[k]; return null; }));
@@ -99,9 +112,10 @@ const Snd = (() => {
   const warm = k => takes(k).forEach(q => load(q).then(b => { if (b) ready[q] = 1; }));
   const take = k => { const l = takes(k).filter(q => ready[q]), o = l.filter(q => q !== lastTake[k]); return lastTake[k] = o.length ? o[Math.random() * o.length | 0] : l[0] || k; };
   async function say(k, wait = 0) { if (!S.opt.voice || !ctx()) return; const id = ++talkT, b = await load(take(k)); warm(k); if (!b || id !== talkT) return; try { talking?.stop(); } catch (e) { } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = 1.15; s.connect(g).connect(master); s.start(ac.currentTime + wait); talking = s; }
+  function clip(k) { if (!ctx()) return; const go = b => { if (!b) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = .96 + Math.random() * .08; g.gain.value = 1.3; s.connect(g).connect(master); s.start(); }; load(k).then(go); }
   const lay = (i, n) => S.opt.sound && (tone(330 * Math.pow(2, [0, 2, 4, 7, 9][i % 5] / 12 + (i / 5 | 0) / 2.2), 0, .13, 'triangle', .075), tone(1400 + i * 60, 0, .035, 'sine', .03));
-  const hush = v => { if (ac) v ? ac.suspend() : ac.resume().catch(() => { }); };
-  return { hush, say, lay, line: load, preload: l => l.forEach(warm), fx: k => S.opt.sound && fx[k](), mumble, music, wake: () => { ctx(); if (S.opt.music && !timer) music(); } };
+  let hushed = false; const hush = v => { hushed = v; if (ac) v ? ac.suspend() : ac.resume().catch(() => { }); };
+  return { hush, say, lay, line: load, preload: l => l.forEach(warm), fx: k => S.opt.sound && fx[k](), mumble, music, now: () => tune && { n: tune.n, left: tune.end - ac.currentTime, vol: tune.g.gain.value, st: ac.state }, wake: () => { ctx(); if (S.opt.music && !timer) music(); } };
 })();
 addEventListener('pointerdown', () => Snd.wake(), { once: true });
 const buzz = p => { if (S.opt.vibe) try { navigator.vibrate?.(p); } catch (e) { } };
