@@ -30,7 +30,7 @@ function home() {
   $('avBtn').innerHTML = avatarArt(S.av) + `<b>${esc(S.name)}</b>`; $('avBtn').setAttribute('aria-label', t('profile'));
   $('stBtn').innerHTML = flowerIcon('sunflower', '#ffc93d', '#8a4a2a') + `<span>${streakNow()}<small>${t('streak')}</small></span>`; $('stBtn').setAttribute('aria-label', t('streak'));
   $('setBtn').innerHTML = ic('gear'); $('setBtn').setAttribute('aria-label', t('settings'));
-  const p = PALS[S.pal] || PALS.cream; $('logo').innerHTML = `<span>T${tulipU(S.pal === 'rose' ? '#ef5f86' : p[10])}LIP</span><span>D${flowerIcon('gerbera', p[9], '#ffe27a', 0)}KU</span>`;
+  const p = PALS[S.pal] || PALS.cream; $('logo').innerHTML = `<span>T${tulipU(S.pal === 'rose' ? '#ef5f86' : p[10])}LIP</span><span>D${flowerIcon('gerbera', p[9], '#ffe27a', 0)}KU</span>`; Loader.title({ h: $('logo').innerHTML, c: p[VARS.indexOf('logo')], b: sewn(p).cloth });
   Island.draw();
   $('playBtn').textContent = t('level') + ' ' + S.lv; if (S.lang === 'tr') $('playBtn').textContent = S.lv + '. Seviye';
   const lk = S.lv <= 21, dn = S.day === dayStr(); $('dayBtn').className = 'big' + (lk || dn ? ' off' : ''); $('dayBtn').innerHTML = (lk ? ic('lock') : dn ? ic('check') : '') + `<span>${t('daily')}${lk ? `<small>${t('dailyLock')}</small>` : dn ? '<small id="dayLeft"></small>' : ''}</span>`; tick();
@@ -130,7 +130,8 @@ function tutEnd(done) {
   if (re) { if (!done) return go('home'); panel(); return setTimeout(() => dialog(t('howto'), `<div class="art">${POWER.hint()}</div><p>${t('tuEnd')}</p><button class="big" data-h>${t('ok')}</button>`, 'c', () => go('home'), { h: () => go('home') }), 900); }
   if (done) { note = t('tuEnd'); noteI = 'hint'; } $('coach').textContent = done ? '' : t('coach') + ' ' + t('givenD'); panel(); undoBtn(); fit();
 }
-function fit() { if (scr !== 'game') return; const m = $('mid'), h = m.clientHeight - $('tray').offsetHeight - ($('coach').textContent ? $('coach').offsetHeight : 0) - 16; $('board').style.setProperty('--bs', Math.max(190, h) + 'px'); }
+function fit() { if (scr !== 'game') return; const m = $('mid'), c = $('coach'), room = m.clientHeight - $('tray').offsetHeight - 16; c.style.display = ''; let h = room - (c.textContent ? c.offsetHeight : 0); if (h < 230 && c.textContent) { c.style.display = 'none'; h = room; } // no room for both: the board comes first
+  $('board').style.setProperty('--bs', Math.max(190, h) + 'px'); }
 const fitRO = new ResizeObserver(fit); fitRO.observe($('mid'));
 function paint(i) { const v = G.cell[i]; G.el[i].innerHTML = v === 1 ? Quilt.X : v === 2 ? live(G.look[G.reg[i]]) : ''; if (v === 2) G.el[i].style.setProperty('--d', -(i * 7 % 60) / 10 + 's'); }
 function info() {

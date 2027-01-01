@@ -2,6 +2,12 @@
 // Loaded first and on its own, so it cannot use anything from the other files.
 const Loader = (() => {
   const box = document.getElementById('load'), cv = box.querySelector('canvas'), g = cv.getContext('2d'), N = 430, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  // the title wears the colours of the player's palette; the home screen leaves them here for the next start
+  const ttl = box.querySelector('.ldn'), dress = o => { if (ttl.innerHTML !== o.h) ttl.innerHTML = o.h; box.style.setProperty('--lt', o.c); box.style.setProperty('--lc', o.b); };
+  try { const o = JSON.parse(localStorage.getItem('flowerdoku.title')); if (o && o.h) dress(o); } catch (e) { }
+  const leave = () => { // hand over to the title of the home screen in the very same pose
+    const f = q => q ? [...q.querySelectorAll('svg')].map(x => x.getAnimations ? x.getAnimations()[0] : 0) : [], a = f(ttl).map(x => x && x.currentTime), l = document.getElementById('logo'); box.remove(); f(l).forEach((x, i) => { if (x && a[i] != null) x.currentTime = a[i]; });
+  };
   const TIPS = {
     en: ['Lavender, sunflowers and cornflowers attract a bee.', 'Visitors can be tossed. They always come back!', 'Stuck? The bouquet lights up the color to search next.', 'The fox and the owl only come out at night.', 'Cross two flowers in the greenhouse for a rare one.', 'Pet your animals every day: they bring presents.'],
     es: ['La lavanda, el girasol y el aciano atraen a una abeja.', 'Puedes lanzar a los visitantes. ¡Siempre vuelven!', '¿Atascado? El ramo ilumina el próximo color.', 'El zorro y el búho solo salen de noche.', 'Cruza dos flores en el invernadero y busca una rara.', 'Acaricia a tus animales cada día: traen regalos.'],
@@ -59,11 +65,11 @@ const Loader = (() => {
     g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); const v = Math.round(shown * 100) + '%'; if (pct.textContent !== v) { pct.textContent = v; pct.parentNode.setAttribute('aria-valuenow', Math.round(shown * 100)); }
     if ((tipT += dt) > 3.4) { tipT = 0; ti = (ti + 1) % 6; tip.textContent = TIPS[lang][ti]; tip.classList.remove('in'); void tip.offsetWidth; tip.classList.add('in'); }
     if (!bye) { scene(now); bar(now); g.fillStyle = '#ffd0de'; for (const p of petals) { p.y += p.v * dt; if (p.y > H + 9) p.y = -9; g.beginPath(); g.ellipse(p.x + Math.sin(now + p.p) * 22, p.y, p.s, p.s * .6, now + p.p, 0, 7); g.fill(); } flutter(now); if (shown >= .999 && boot >= 1) { bye = now; box.classList.add('bye'); for (const b of beds) { const a = Math.atan2(b.y - B.y - 60, b.x - W / 2), q = 190 + Math.random() * 520; b.vx = Math.cos(a) * q + (Math.random() - .5) * 240; b.vy = Math.sin(a) * q - 300 - Math.random() * 260; b.o = (Math.random() - .5) * 12; } } return; }
-    const e = now - bye, a = Math.max(0, 1 - e / .6); if (a > 0) { g.globalAlpha = a; scene(now); g.globalAlpha = 1; } for (const b of beds) { b.vy += 980 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.o * dt; put(sprites[b.z][b.k], b.x, b.y, 1 + e * .9, b.r); } if (e > 1.7 || (calm && e > .3)) { gone = true; box.remove(); removeEventListener('resize', size); }
+    const e = now - bye, a = Math.max(0, 1 - e / .6); if (a > 0) { g.globalAlpha = a; scene(now); g.globalAlpha = 1; } for (const b of beds) { b.vy += 980 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.o * dt; put(sprites[b.z][b.k], b.x, b.y, 1 + e * .9, b.r); } if (e > 1.7 || (calm && e > .3)) { gone = true; leave(); removeEventListener('resize', size); }
   }
   document.addEventListener('load', e => { if (e.target.tagName === 'SCRIPT') { n++; scripts = Math.min(1, n / Math.max(1, document.querySelectorAll('script[defer]').length)); } }, true); let n = 0;
   size(); addEventListener('resize', size); requestAnimationFrame(frame);
   // if something never arrives, offer a reload instead of an endless bar
   setTimeout(() => { if (!bye && scripts < 1) { tip.textContent = SLOW[lang]; tipT = -1e9; box.onclick = () => location.reload(); } }, 15000);
-  return { step: v => { scripts = 1; boot = Math.max(boot, v); }, busy: () => !gone };
+  return { step: v => { scripts = 1; boot = Math.max(boot, v); }, busy: () => !gone, title: o => { try { localStorage.setItem('flowerdoku.title', JSON.stringify(o)); } catch (e) { } if (!gone) dress(o); } };
 })();
