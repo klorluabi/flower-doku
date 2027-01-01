@@ -44,6 +44,7 @@ setLang(S.lang);
 function save() {
   S.at = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { }
+  Acct.touch();
   if (cloud) { clearTimeout(cloudT); cloudT = setTimeout(pushCloud, 2500); }
 }
 let pushing = false;
