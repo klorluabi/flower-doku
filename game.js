@@ -26,7 +26,7 @@ if (!$('insBtn')) { const b = document.createElement('button'); b.id = 'insBtn';
 $('insBtn').onclick = install;
 function home() {
   $('insBtn').hidden = !WEB(); $('insBtn').innerHTML = ic('down') + t('install');
-  document.documentElement.lang = S.lang;
+  document.documentElement.lang = S.lang; $('turnT').textContent = t('upright');
   $('avBtn').innerHTML = avatarArt(S.av); $('avBtn').setAttribute('aria-label', t('profile'));
   $('stBtn').innerHTML = flowerIcon('sunflower', '#ffc93d', '#8a4a2a') + `<span>${streakNow()}</span>`; $('stBtn').setAttribute('aria-label', t('streak'));
   $('setBtn').innerHTML = ic('gear'); $('setBtn').setAttribute('aria-label', t('settings'));
@@ -106,7 +106,9 @@ const fitRO = new ResizeObserver(fit); fitRO.observe($('mid'));
 function paint(i) { const v = G.cell[i]; G.el[i].innerHTML = v === 1 ? X : v === 2 ? live(G.look[G.reg[i]]) : ''; if (v === 2) G.el[i].style.setProperty('--d', -(i * 7 % 60) / 10 + 's'); }
 function info() {
   $('gSc').textContent = G.score; $('lives').innerHTML = Array.from({ length: G.max }, (_, i) => svg('-24 -24 48 48', IC.butterfly, i >= G.lives ? 'gone' : '')).join(''); $('lives').setAttribute('aria-label', G.lives + '/' + G.max);
-  $('tray').innerHTML = G.look.map((l, g) => G.cell.some((v, i) => v === 2 && G.reg[i] === g) ? fw(l, '') : svg('-52 -52 104 104', times(6, i => T(`rotate(${i * 60})`, `<path d="${PETAL.round(43, 24)}" fill="${l.bg}"/>`)) + C(0, 0, 12, sh(l.bg, .45)))).join('');
+  // top bar: a found colour shows its flower on a full tile with a tick, a missing one is only a small plain square
+  const got = G.look.map((l, g) => G.cell.some((v, i) => v === 2 && G.reg[i] === g)), fresh = got.findIndex((v, g) => v && G.seen && !G.seen[g]); G.seen = got;
+  $('tray').innerHTML = G.look.map((l, g) => got[g] ? svg('-52 -52 104 104', R(-50, -50, 100, 100, 24, l.bg) + C(0, 0, 44, '#fff').replace('<circle', '<circle opacity=".55"') + T('scale(.92)', head(l.sp, l.a, l.b)) + C(33, 33, 19, '#2fa84f', '#fff', 5) + L('M24 33L31 40L43 26', '#fff', 6.5), 'on' + (g === fresh ? ' new' : '')) : svg('-52 -52 104 104', R(-25, -25, 50, 50, 13, l.bg, sh(l.bg, -.22), 4), 'miss')).join('');
 }
 const isSol = i => G.sol[i / G.n | 0] === i % G.n, flowersOn = () => G.cell.map((v, i) => v === 2 ? i : -1).filter(i => i >= 0);
 // spoken and floating cheers grow with the run of correct flowers in this puzzle
@@ -152,8 +154,8 @@ const endTap = e => {
 $('board').addEventListener('pointerup', endTap); $('board').addEventListener('pointercancel', endTap);
 
 /* ---------- helpers ---------- */
-function powers() { $('powers').innerHTML = POWERS.map(([k, l]) => isOpen(k) ? `<button class="pw" data-k="${k}" aria-label="${t(k)}">${POWER[k]()}<b${!S.pow[k] && Ads.on() && Ads.left() ? ` class="ad">${ic('play')}` : `>${S.pow[k]}`}</b></button>` : `<button class="pw lk" data-k="${k}" aria-label="${t(k)}">${POWER[k]()}<span>Lv.${l}</span><i>${ic('lock')}</i></button>`).join(''); }
-$('powers').onclick = e => { const b = e.target.closest('button'); if (!b || G.over || G.busy) return; const k = b.dataset.k; Snd.fx('tap'); if (!isOpen(k)) return toast(t(k) + ' · ' + t('unlockAt', POWERS.find(p => p[0] === k)[1])); if (S.pow[k] < 1) return Ads.offer(k); clearHint(); if (k === 'hint') return hint(); mode = k; panel(); };
+function powers() { $('powers').innerHTML = POWERS.map(([k, l]) => isOpen(k) ? `<div class="pwb"><button class="pw" data-k="${k}" aria-label="${t(k)}">${POWER[k]()}<b>${S.pow[k]}</b></button>${Ads.on() && Ads.left() ? `<button class="adp" data-ad="${k}" aria-label="${t('adWatch')}: ${t(k)} +1">${ic('play')}+1</button>` : ''}</div>` : `<button class="pw lk" data-k="${k}" aria-label="${t(k)}">${POWER[k]()}<span>Lv.${l}</span><i>${ic('lock')}</i></button>`).join(''); }
+$('powers').onclick = e => { const b = e.target.closest('button'); if (!b || G.over || G.busy) return; if (b.dataset.ad) { Snd.fx('tap'); return Ads.offer(b.dataset.ad); } const k = b.dataset.k; Snd.fx('tap'); if (!isOpen(k)) return toast(t(k) + ' · ' + t('unlockAt', POWERS.find(p => p[0] === k)[1])); if (S.pow[k] < 1) return Ads.offer(k); clearHint(); if (k === 'hint') return hint(); mode = k; panel(); };
 const spend = k => { S.pow[k]--; G.help++; powers(); };
 function panel() {
   const el = $('panel'), show = mode || hintStep || note; el.hidden = !show; $('powers').hidden = !!show; if (!show) return;
@@ -255,6 +257,8 @@ function tester() {
 
 /* ---------- boot ---------- */
 applyPal(); home();
+// keep the phone upright: a real lock where the system allows it (installed app), a friendly screen elsewhere
+const upright = () => { try { screen.orientation?.lock?.('portrait').catch(() => { }); } catch (e) { } }; upright(); addEventListener('pointerdown', upright, { once: true });
 setInterval(() => { if (scr === 'home' && S.lv > 21 && !gardenOpen() && $('modal').hidden && !chain && !Loader.busy()) openGarden(); }, 700);
 // on its own website the game installs like an app and works offline (inside Claude this is not available)
 if (!window.claude && location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
