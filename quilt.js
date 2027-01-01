@@ -15,18 +15,22 @@ const Quilt = (() => {
   }
   const WEAVE = h => [`<path d="M.25 .25h.01M.75 .75h.01" stroke="${h}" stroke-width=".13" stroke-linecap="round"/>`, `<path d="M0 .5H1M.5 0V1" stroke="${h}" stroke-width=".16" opacity=".5"/>`, `<path d="M-.1 .6L.6 -.1M.4 1.1L1.1 .4M-.1 .1L.1 -.1M.9 1.1L1.1 .9" stroke="${h}" stroke-width=".09" opacity=".75"/>`, `<path d="M.25 .2v.1M.2 .25h.1M.75 .7v.1M.7 .75h.1" stroke="${h}" stroke-width=".06" stroke-linecap="round"/>`];
   function draw(n, reg, look) {
-    let s = '', o = '', grid = ''; for (let i = 1; i < n; i++) grid += `M${i} .05V${n - .05}M.05 ${i}H${n - .05}`; const step = Math.min(75, 950 / (2 * n - 1));
+    let s = '', o = ''; const step = Math.min(75, 950 / (2 * n - 1));
     look.forEach((l, g) => {
-      const d = outline(n, reg, g, 0), lo = sh(l.bg, -.16); let w = 99; reg.forEach((r, i) => { if (r === g) w = Math.min(w, i % n + n - 1 - (i / n | 0)); });
-      s += `<clipPath id="qc${g}"><path d="${d}"/></clipPath><pattern id="qp${g}" width="1" height="1" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="${l.bg}"/>${WEAVE(sh(l.bg, .28))[g % 4]}</pattern>`;
-      // the pieces touch: no gap and no stitches, only a fine shadow where the colour changes
-      o += `<g class="pt" style="--w:${Math.round(w * step)}ms"><path d="${d}" fill="url(#qp${g})" stroke="${l.bg}" stroke-width=".02"/><g clip-path="url(#qc${g})"><path d="${grid}" stroke="${lo}" stroke-width=".03" opacity=".85"/><path d="${d}" fill="none" stroke="${sh(l.bg, -.34)}" stroke-width=".05" opacity=".6"/></g></g>`;
+      let d = '', w = 99; const R = .075; reg.forEach((r, i) => {
+        if (r !== g) return; const x = i % n, y = i / n | 0, e = (X, Y) => X < 0 || Y < 0 || X >= n || Y >= n ? 0 : reg[Y * n + X] === g ? .012 : .026; w = Math.min(w, x + n - 1 - y);
+        const l = x + e(x - 1, y), t = y + e(x, y - 1), q = x + 1 - e(x + 1, y), m = y + 1 - e(x, y + 1), k = v => +v.toFixed(3); d += `M${k(l + R)} ${k(t)}H${k(q - R)}Q${k(q)} ${k(t)} ${k(q)} ${k(t + R)}V${k(m - R)}Q${k(q)} ${k(m)} ${k(q - R)} ${k(m)}H${k(l + R)}Q${k(l)} ${k(m)} ${k(l)} ${k(m - R)}V${k(t + R)}Q${k(l)} ${k(t)} ${k(l + R)} ${k(t)}Z`;
+      });
+      s += `<pattern id="qp${g}" width="1" height="1" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="${l.bg}"/>${WEAVE(sh(l.bg, .28))[g % 4]}</pattern>`;
+      // softly rounded squares with only a hair of cream between them, a touch more where the colour changes
+      o += `<g class="pt" style="--w:${Math.round(w * step)}ms"><path d="${d}" fill="url(#qp${g})"/></g>`;
     });
     return svg(`0 0 ${n} ${n}`, `<defs>${s}<clipPath id="qb"><rect width="${n}" height="${n}" rx="${(n * .03).toFixed(2)}"/></clipPath></defs><g clip-path="url(#qb)">${o}</g>`, 'quilt');
   }
   const f = (x, y, s, c, k = 'daisy') => T(`translate(${x} ${y}) scale(${s})`, head(k, c, '#ffd95a'));
   const RULE = () => [P('M-22 -8Q-26 -24 -8 -22Q8 -28 20 -18Q28 -2 18 14Q4 26 -14 18Q-28 10 -22 -8Z', '#ffb3c6', '#d9788f', 2.4) + f(0, -2, .3, '#fff'), L('M-25 0H25M0 -25V25', '#f0a23a', 9) + f(0, 0, .34, '#fff'), f(-11, -9, .24, '#fff') + f(12, 10, .24, '#b79cf0', 'rose') + L('M-20 20L20 -20', '#e5484d', 5)];
-  const X = svg('-50 -50 100 100', '<path d="M-17 -17L17 17M17 -17L-17 17" stroke="#6b3f50" stroke-width="12" stroke-linecap="round"/><path d="M-17 -17L17 17M17 -17L-17 17" stroke="#fff6e6" stroke-width="7" stroke-linecap="round"/>', 'xx');
+  // an X sewn on with thread: a soft band with a row of stitches along each arm
+  const XD = ['M-23 -23L23 23', 'M23 -23L-23 23'], X = svg('-50 -50 100 100', `<path d="${XD.join('')}" stroke="#6b3f50" stroke-width="21" stroke-linecap="round"/>` + XD.map(d => `<path d="${d}" stroke="#fff6e6" stroke-width="15.5" stroke-linecap="round"/><path d="${d}" stroke="#c9496f" stroke-width="4.6" stroke-linecap="round" stroke-dasharray="7.4 8.86"/>`).join(''), 'xx');
   return { draw, outline, X, rules: () => RULE().map((r, i) => `<div>${svg('-28 -28 56 56', r)}<span>${t('rule' + (i + 1))}</span></div>`).join('') };
 })();
 // the "U" of the title is a tulip cup
