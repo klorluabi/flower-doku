@@ -83,10 +83,10 @@ const Snd = (() => {
   function music() { clearInterval(timer); timer = 0; if (S.opt.music && ctx()) { nextT = ac.currentTime + .1; tick(); timer = setInterval(() => { if (!document.hidden) tick(); else nextT = ac.currentTime + .2; }, 200); } }
   // spoken cheers: short recordings in voice/, decoded once
   const lines = {}; let talking = null, talkT = 0;
-  const load = k => lines[k] || (lines[k] = fetch('voice/' + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => ctx().decodeAudioData(b, y, n))).catch(() => { delete lines[k]; return null; }));
+  const load = k => lines[k] || (lines[k] = fetch('voice/' + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => { const c = ac || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100); c.decodeAudioData(b, y, n); })).catch(() => { delete lines[k]; return null; }));
   async function say(k, wait = 0) { if (!S.opt.voice || !ctx()) return; const id = ++talkT, b = await load(k); if (!b || id !== talkT) return; try { talking?.stop(); } catch (e) { } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = 1.15; s.connect(g).connect(master); s.start(ac.currentTime + wait); talking = s; }
   const lay = (i, n) => S.opt.sound && (tone(330 * Math.pow(2, [0, 2, 4, 7, 9][i % 5] / 12 + (i / 5 | 0) / 2.2), 0, .13, 'triangle', .075), tone(1400 + i * 60, 0, .035, 'sine', .03));
-  return { say, lay, preload: l => l.forEach(load), fx: k => S.opt.sound && fx[k](), mumble, music, wake: () => { ctx(); if (S.opt.music && !timer) music(); } };
+  return { say, lay, line: load, preload: l => l.forEach(load), fx: k => S.opt.sound && fx[k](), mumble, music, wake: () => { ctx(); if (S.opt.music && !timer) music(); } };
 })();
 addEventListener('pointerdown', () => Snd.wake(), { once: true });
 const buzz = p => { if (S.opt.vibe) try { navigator.vibrate?.(p); } catch (e) { } };

@@ -244,3 +244,10 @@ applyPal(); home();
 if (!window.claude && location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 linkCloud(() => { setLang(S.lang); if (scr === 'home' && $('modal').hidden) { applyPal(); home(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && scr === 'home') home(); });
+
+// real loading work behind the flower bar: font, spoken lines, garden pictures
+(async () => {
+  const rest = () => new Promise(r => setTimeout(r, 0)), jobs = [() => Promise.race([document.fonts?.load('900 20px Nunito') || 0, new Promise(r => setTimeout(r, 2500))]), ...Garden.warm(), ...[...CHEER.map(c => c[0]), 'oops', 'careful', 'almost', 'lastone', 'letsgo', 'youdidit', 'congrats', 'flawless', 'tryagain'].map(k => () => Promise.race([Snd.line(k), new Promise(r => setTimeout(r, 1500))]))];
+  const quit = Date.now() + 9000; for (let i = 0; i < jobs.length; i++) { try { if (Date.now() < quit) await jobs[i](); } catch (e) { } Loader.step((i + 1) / jobs.length); await rest(); }
+  Loader.step(1);
+})();

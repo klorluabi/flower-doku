@@ -32,6 +32,7 @@ Sonra tarayıcıda `http://localhost:8000` adresine git. `index.html` çift tık
 | `life.js` | Mevsimler, hayvanlar, dostlar, melezleme, mini oyunlar |
 | `art.js`, `art2.js` | Bütün çizimler (SVG) |
 | `i18n.js`, `story.js` | Çeviriler ve hikâyeler |
+| `loader.js` | Çiçekli yüklenme ekranı |
 | `core.js` | Kayıt, renk paletleri, sesler |
 | `voice/` | Sesli övgüler |
 | `manifest.json`, `sw.js`, `icons/` | Telefona uygulama gibi kurulma ve internetsiz çalışma |
