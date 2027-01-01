@@ -23,10 +23,11 @@ jobs:
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           S=$ANDROID_HOME/cmdline-tools/latest/bin; I='system-images;android-34;google_apis_playstore;x86_64'
           yes | $S/sdkmanager --install emulator platform-tools "$I" > /dev/null
+          export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME; df -h / | tail -1
           echo no | $S/avdmanager create avd -n p -k "$I" -d pixel_6
           nohup $ANDROID_HOME/emulator/emulator -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 > /tmp/emu.log 2>&1 &
-          A=$ANDROID_HOME/platform-tools/adb
-          timeout 400 $A wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          A=$ANDROID_HOME/platform-tools/adb; sleep 20; tail -15 /tmp/emu.log; pgrep -f qemu || exit 1
+          timeout 300 $A wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
           sleep 25; $A shell pm list packages | grep -i chrome; $A shell dumpsys package com.android.chrome | grep versionName | head -1
       - name: Install and open
         run: |
