@@ -228,7 +228,7 @@ function settings() {
   <button class="big line" data-l>${t('language')}</button><button class="big line" data-nil>${t('feedback')}</button>
   <div class="lnk"><button data-nil>${t('oss')}</button><button data-nil>${t('tos')}</button><button data-nil>${t('priv')}</button></div>
   <div class="soc">${[['tiktok', 'TikTok'], ['x-twitter', 'X'], ['youtube', 'YouTube'], ['facebook-f', 'Facebook'], ['instagram', 'Instagram']].map(([i, n]) => `<button data-nil aria-label="${n}"><i class="fa-brands fa-${i}"></i></button>`).join('')}</div>
-  <button class="ver" data-v>${t('version')} ${VERSION}</button>`, '', undefined, { x: () => { } });
+  <button class="ver" data-v>${t('version')} ${VERSION}${BUILD ? ' (' + BUILD + ')' : ''}</button>`, '', undefined, { x: () => { } });
   $('skS').onchange = e => { S.sky.s = e.target.value; save(); }; $('skH').onchange = e => { S.sky.h = e.target.value; save(); };
   const old = $('modal').onclick; $('modal').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, top = $('modal').querySelector('.bd0').scrollTop, re = () => { settings(); $('modal').querySelector('.bd0').scrollTop = top; };
     if ('nil' in d) return; if (d.t) { o[d.t] = !o[d.t]; save(); if (d.t === 'music') Snd.music(); if (d.t === 'vibe') buzz(30); Snd.fx('tap'); return re(); } if (d.p) { S.pal = d.p; save(); refresh(); Snd.fx('tap'); return re(); } if ('l' in d) return langs(); if ('v' in d) { if (++vTaps >= 5) { vTaps = 0; tester(); } return; } vTaps = 0; old(e); };
@@ -259,7 +259,19 @@ setInterval(() => { if (scr === 'home' && S.lv > 21 && !gardenOpen() && $('modal
 // on its own website the game installs like an app and works offline (inside Claude this is not available)
 if (!window.claude && location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 linkCloud(() => { setLang(S.lang); if (scr === 'home' && $('modal').hidden) { applyPal(); home(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && scr === 'home') home(); });
+// a phone keeps an installed app alive for days, so the game asks the site for a newer build and reloads itself
+const BUILD = +(document.querySelector('meta[name=build]')?.content || 0); let asked = 0, newer = 0;
+async function checkBuild() {
+  if (window.claude || !BUILD || !location.protocol.startsWith('http')) return;
+  if (!newer) { if (Date.now() - asked < 30000) return; asked = Date.now(); try { const v = (await (await fetch('version.json?' + asked, { cache: 'no-store' })).json()).build; if (v > BUILD) newer = v; } catch (e) { } }
+  if (!newer || scr !== 'home' || !$('modal').hidden || chain || Loader.busy()) return; // never in the middle of a puzzle
+  let tried = 0; try { const o = JSON.parse(sessionStorage.getItem('fd.update') || '{}'); tried = o.v === newer ? o.n : 0; sessionStorage.setItem('fd.update', JSON.stringify({ v: newer, n: tried + 1 })); } catch (e) { return; }
+  if (tried > 2) return; const to = newer; newer = 0;
+  try { const reg = await navigator.serviceWorker?.getRegistration(); if (tried) { await reg?.unregister(); for (const k of await caches.keys()) if (k.startsWith('flowerdoku-')) await caches.delete(k); } else await reg?.update(); } catch (e) { }
+  location.replace(location.pathname + '?v=' + to);
+}
+setInterval(() => { if (!document.hidden && (newer || Date.now() - asked > 600000)) checkBuild(); }, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); if (!document.hidden && scr === 'home') home(); });
 
 // real loading work behind the flower bar: font, spoken lines, garden pictures
 (async () => {
