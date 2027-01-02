@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r_channel">Lembretes</string>
+    <string name="r_on">Certo! Vou avisar de vez em quando.</string>
+    <string name="r_blocked">As notificações estão desativadas. Você pode ativá-las nas configurações do celular.</string>
+    <string name="r1_title">Um novo quebra-cabeça de flores 🌷</string>
+    <string name="r1_text">Seu próximo desafio está pronto quando você quiser.</string>
+    <string name="r2_title">As abelhas mandam um oi 🐝</string>
+    <string name="r2_text">Que tal um pequeno quebra-cabeça hoje?</string>
+    <string name="r3_title">Seu jardim está bem 🌼</string>
+    <string name="r3_text">Apareça quando quiser. Está tudo como você deixou.</string>
+</resources>

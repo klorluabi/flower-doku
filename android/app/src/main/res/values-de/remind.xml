@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r_channel">Erinnerungen</string>
+    <string name="r_on">Okay! Ich melde mich ab und zu.</string>
+    <string name="r_blocked">Mitteilungen sind ausgeschaltet. Du kannst sie in den Einstellungen des Handys einschalten.</string>
+    <string name="r1_title">Ein neues Blumenrätsel 🌷</string>
+    <string name="r1_text">Dein nächstes Rätsel ist bereit, wann immer du magst.</string>
+    <string name="r2_title">Die Bienen grüßen dich 🐝</string>
+    <string name="r2_text">Lust auf ein kleines Rätsel heute?</string>
+    <string name="r3_title">Deinem Garten geht es gut 🌼</string>
+    <string name="r3_text">Komm vorbei, wann du magst. Alles ist noch da.</string>
+</resources>

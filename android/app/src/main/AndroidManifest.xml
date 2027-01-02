@@ -3,8 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Never ask for notifications, even if a library brings the permission along. -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+    <!-- Reminders, asked for only when the player switches them on; the second one sets them again after a restart. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="false"
@@ -21,7 +22,7 @@
         <!-- No android:screenOrientation here: Android 8 crashes when a translucent activity sets one.
              SCREEN_ORIENTATION below locks the game itself. -->
         <activity
-            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:name=".GameActivity"
             android:exported="true"
             android:label="@string/app_name">
 
@@ -67,6 +68,28 @@
                     android:pathPrefix="/flower-doku/" />
             </intent-filter>
         </activity>
+
+        <!-- The reminder switch in the game's settings. -->
+        <activity
+            android:name=".RemindActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="laledoku" android:host="remind" />
+            </intent-filter>
+        </activity>
+        <receiver
+            android:name=".RemindReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- "Manage storage" in the phone's settings. The launcher above switches this on at every start and crashes without it. -->
         <activity

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r_channel">Reminders</string>
+    <string name="r_on">Okay! I will remind you now and then.</string>
+    <string name="r_blocked">Notifications are off for this app. You can turn them on in the phone\'s settings.</string>
+    <string name="r1_title">A new flower puzzle 🌷</string>
+    <string name="r1_text">Your next puzzle is ready whenever you are.</string>
+    <string name="r2_title">The bees say hello 🐝</string>
+    <string name="r2_text">Fancy a little flower puzzle today?</string>
+    <string name="r3_title">Your garden is doing fine 🌼</string>
+    <string name="r3_text">Come by whenever you like. Everything is where you left it.</string>
+</resources>
