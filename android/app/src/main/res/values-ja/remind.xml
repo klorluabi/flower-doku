@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r_channel">お知らせ</string>
+    <string name="r_on">わかりました！ときどきお知らせします。</string>
+    <string name="r_blocked">通知がオフになっています。スマホの設定でオンにできます。</string>
+    <string name="r1_title">新しいお花パズル 🌷</string>
+    <string name="r1_text">次のパズルの準備ができています。いつでもどうぞ。</string>
+    <string name="r2_title">ミツバチからごあいさつ 🐝</string>
+    <string name="r2_text">今日はちょっとパズルをしませんか？</string>
+    <string name="r3_title">お庭は元気です 🌼</string>
+    <string name="r3_text">好きなときに来てくださいね。全部そのままです。</string>
+</resources>

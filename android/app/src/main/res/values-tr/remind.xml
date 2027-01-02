@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r_channel">Hatırlatmalar</string>
+    <string name="r_on">Tamam! Arada bir haber veririm.</string>
+    <string name="r_blocked">Bu uygulamanın bildirimleri kapalı. Telefonun ayarlarından açabilirsin.</string>
+    <string name="r1_title">Yeni bir çiçek bulmacası 🌷</string>
+    <string name="r1_text">Sıradaki bulmacan hazır, ne zaman istersen.</string>
+    <string name="r2_title">Arılardan selam var 🐝</string>
+    <string name="r2_text">Bugün küçük bir bulmacaya ne dersin?</string>
+    <string name="r3_title">Bahçen gayet iyi 🌼</string>
+    <string name="r3_text">Canın isteyince uğra. Her şey bıraktığın gibi duruyor.</string>
+</resources>

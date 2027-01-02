@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r_channel">Recordatorios</string>
+    <string name="r_on">¡Vale! Te avisaré de vez en cuando.</string>
+    <string name="r_blocked">Las notificaciones están desactivadas. Puedes activarlas en los ajustes del teléfono.</string>
+    <string name="r1_title">Un nuevo puzle de flores 🌷</string>
+    <string name="r1_text">Tu próximo puzle está listo cuando quieras.</string>
+    <string name="r2_title">Las abejas te saludan 🐝</string>
+    <string name="r2_text">¿Te apetece un pequeño puzle hoy?</string>
+    <string name="r3_title">Tu jardín está bien 🌼</string>
+    <string name="r3_text">Pásate cuando quieras. Todo sigue como lo dejaste.</string>
+</resources>

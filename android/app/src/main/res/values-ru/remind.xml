@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r_channel">Напоминания</string>
+    <string name="r_on">Хорошо! Буду иногда напоминать.</string>
+    <string name="r_blocked">Уведомления выключены. Их можно включить в настройках телефона.</string>
+    <string name="r1_title">Новая цветочная головоломка 🌷</string>
+    <string name="r1_text">Следующая головоломка готова, когда захотите.</string>
+    <string name="r2_title">Пчёлы передают привет 🐝</string>
+    <string name="r2_text">Как насчёт маленькой головоломки сегодня?</string>
+    <string name="r3_title">В саду всё хорошо 🌼</string>
+    <string name="r3_text">Заходите, когда захочется. Всё на своих местах.</string>
+</resources>

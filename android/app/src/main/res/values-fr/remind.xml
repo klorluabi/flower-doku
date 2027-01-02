@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r_channel">Rappels</string>
+    <string name="r_on">D\'accord ! Je te ferai signe de temps en temps.</string>
+    <string name="r_blocked">Les notifications sont désactivées. Tu peux les activer dans les réglages du téléphone.</string>
+    <string name="r1_title">Un nouveau puzzle fleuri 🌷</string>
+    <string name="r1_text">Ton prochain puzzle est prêt quand tu veux.</string>
+    <string name="r2_title">Les abeilles te saluent 🐝</string>
+    <string name="r2_text">Envie d\'un petit puzzle aujourd\'hui ?</string>
+    <string name="r3_title">Ton jardin va bien 🌼</string>
+    <string name="r3_text">Passe quand tu veux. Tout est resté en place.</string>
+</resources>

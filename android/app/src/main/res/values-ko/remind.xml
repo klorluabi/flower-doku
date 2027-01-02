@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r_channel">알림</string>
+    <string name="r_on">좋아요! 가끔 알려 드릴게요.</string>
+    <string name="r_blocked">알림이 꺼져 있어요. 휴대폰 설정에서 켤 수 있어요.</string>
+    <string name="r1_title">새로운 꽃 퍼즐 🌷</string>
+    <string name="r1_text">다음 퍼즐이 준비됐어요. 언제든 오세요.</string>
+    <string name="r2_title">꿀벌이 인사해요 🐝</string>
+    <string name="r2_text">오늘 작은 퍼즐 하나 어때요?</string>
+    <string name="r3_title">정원은 잘 있어요 🌼</string>
+    <string name="r3_text">편할 때 들러 주세요. 모두 그대로예요.</string>
+</resources>

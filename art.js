@@ -239,6 +239,7 @@ const personArt = (p, mood) => { const o = '#5b3344', hs = sh(p.hair, -.38), ts 
 
 /* ---------- interface icons ---------- */
 const IC = {
+  bell: P('M0 -17C-10 -17 -12 -9 -12 -1C-12 6 -14 8 -17 11H17C14 8 12 6 12 -1C12 -9 10 -17 0 -17Z', 'none', 'currentColor', 5) + L('M-5 17Q0 21 5 17', 'currentColor', 5),
   back: L('M9 -14L-10 0L9 14M-9 0H17', 'currentColor', 6), x: L('M-11 -11L11 11M11 -11L-11 11', 'currentColor', 6), next: L('M-5 -11L7 0L-5 11', 'currentColor', 6),
   gear: `<path fill="currentColor" fill-rule="evenodd" d="M-5-20h10l2 6 5 2 6-3 6 8-4 5v5l4 5-6 8-6-3-5 2-2 6h-10l-2-6-5-2-6 3-6-8 4-5v-5l-4-5 6-8 6 3 5-2zM0-7a7 7 0 1 0 .01 0z"/>`,
   music: P('M-6 12V-14L14 -18V8', 'none', 'currentColor', 5) + E(-11, 12, 6, 5, 'currentColor') + E(9, 8, 6, 5, 'currentColor'),

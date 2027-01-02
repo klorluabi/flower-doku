@@ -36,12 +36,52 @@ jobs:
           $A shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
           $A shell am set-debug-app --persistent com.android.chrome || true
           $A logcat -c
-          $A shell am start -W -n $P/com.google.androidbrowserhelper.trusted.LauncherActivity
-          pip install -q pillow --break-system-packages
-          for n in 1 2 3; do
-            sleep 22; $A exec-out screencap -p > s$n.png
-            python3 -c "from PIL import Image;i=Image.open('s$n.png').convert('RGB');i.thumbnail((340,760));i.save('s$n.jpg',quality=60)"
-            echo "SHOT$n:$(base64 -w0 s$n.jpg)"
-          done
-          echo ACT; $A shell dumpsys activity activities | grep -i "topResumed\|ResumedActivity" | head -5
-          echo LOG; $A logcat -d | grep -iE "AndroidRuntime|FATAL|laledoku|TWALauncher|TwaLauncher|digital ?asset|OriginVerifier" | tail -60 | cut -c1-260
+          $A shell am start -W -n $P/.GameActivity
+          pip install -q pillow websocket-client --break-system-packages
+          cat > /tmp/h.py <<'PY'
+          import sys,subprocess,time,re,json,base64,io,os,urllib.request
+          A=os.environ['ANDROID_HOME']+'/platform-tools/adb'; P='io.github.klorluabi.laledoku'
+          sh=lambda *a:subprocess.run([A,'shell',*a],capture_output=True,text=True).stdout
+          n=0
+          def shot(t):
+              global n; n+=1
+              from PIL import Image
+              i=Image.open(io.BytesIO(subprocess.run([A,'exec-out','screencap','-p'],capture_output=True).stdout)).convert('RGB'); i.thumbnail((340,760)); b=io.BytesIO(); i.save(b,'JPEG',quality=60); print('NOTE',n,t); print(f'SHOT{n}:'+base64.b64encode(b.getvalue()).decode(),flush=True)
+          def tap(txt):
+              sh('uiautomator','dump','/sdcard/u.xml'); x=sh('cat','/sdcard/u.xml')
+              for m in re.finditer(r'<node [^>]*>',x):
+                  if re.search(r'text="(%s)"'%txt,m[0]):
+                      b=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',m[0]).groups())); sh('input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2)); return True
+              return False
+          time.sleep(45)
+          subprocess.run([A,'forward','tcp:9222','localabstract:chrome_devtools_remote'])
+          try:
+              import websocket
+              L=json.load(urllib.request.urlopen('http://127.0.0.1:9222/json')); print('NOTE tabs',[q['url'] for q in L])
+              w=websocket.create_connection([q for q in L if 'flower-doku' in q['url']][0]['webSocketDebuggerUrl'],suppress_origin=True)
+              def ev(e,g=False):
+                  w.send(json.dumps({'id':1,'method':'Runtime.evaluate','params':{'expression':e,'userGesture':g,'returnByValue':True}}))
+                  while True:
+                      m=json.loads(w.recv())
+                      if m.get('id')==1: return m['result'].get('result',{}).get('value',m['result'])
+              print('NOTE app',ev("JSON.stringify([Rem.app,document.referrer,BUILD])"))
+              ev("S.tut=1;S.lv=9;S.gOpen=1;S.lang='tr';setLang('tr');save();$('modal').hidden=true;home()"); time.sleep(3); shot('question')
+              print('NOTE click',ev("document.querySelector('[data-y]').click()",True))
+          except Exception as e: print('NOTE cdp failed',repr(e)); sh('am','start','-a','android.intent.action.VIEW','-d','laledoku://remind/on?lang=tr')
+          time.sleep(5); shot('permission'); print('NOTE allow',tap('Allow|İzin ver')); time.sleep(2); shot('toast and game')
+          print('NOTE prefs',sh('run-as',P,'cat','shared_prefs/remind.xml')); print('NOTE alarm',[l.strip() for l in sh('dumpsys','alarm').splitlines() if 'laledoku' in l][:4])
+          fire=lambda:sh('run-as',P,'am','broadcast','--user','0','-n',P+'/.RemindReceiver','-a',P+'.REMIND')
+          note=lambda:re.findall(r'android\.title=.*|android\.text=.*',sh('dumpsys','notification','--noredact').split(P)[1] if P in sh('dumpsys','notification','--noredact') else '')
+          active=lambda:[l.strip()[:160] for l in sh('dumpsys','notification','--noredact').splitlines() if 'NotificationRecord' in l and P in l]
+          print('NOTE fire right after playing',fire().strip()[-60:],active())
+          sh('input','keyevent','KEYCODE_HOME'); time.sleep(2)
+          old=str(int(time.time()*1000)-26*3600*1000)
+          def age():
+              sh('am','force-stop',P); x=sh('run-as',P,'cat','shared_prefs/remind.xml'); x=re.sub(r'(name="last" value=")\d+',r'\g<1>'+old,x); subprocess.run([A,'shell','run-as',P,'sh','-c',"'cat > shared_prefs/remind.xml'"],input=x,text=True)
+          for k in range(4):
+              age(); fire(); time.sleep(3); print('NOTE after day',k+1,active(),sorted(set(re.findall(r'android\.(?:title|text)=String \((.*?)\)',sh('dumpsys','notification','--noredact'))))[:6]); print('NOTE step',re.findall(r'step" value="(\d)',sh('run-as',P,'cat','shared_prefs/remind.xml')))
+              if k<1: sh('cmd','statusbar','expand-notifications'); time.sleep(3); shot('notification'); sh('cmd','statusbar','collapse'); 
+          sh('cmd','statusbar','expand-notifications'); time.sleep(3); shot('third'); print('NOTE tapped',tap('Bahçen gayet iyi.*')); time.sleep(20); shot('opened from it'); print('NOTE left',active()); print('NOTE prefs',sh('run-as',P,'cat','shared_prefs/remind.xml'))
+          PY
+          python3 /tmp/h.py
+          echo LOG; $A logcat -d | grep -iE "AndroidRuntime|FATAL" | tail -40 | cut -c1-260

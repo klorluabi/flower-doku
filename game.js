@@ -15,7 +15,7 @@ Garden.exit = () => go('home');
 
 /* ---------- home ---------- */
 // "install" button: only on the game's own website, and only while it runs in a browser tab
-let installer = null; const INAPP = matchMedia('(display-mode: fullscreen)').matches, WEB = () => !INAPP && !window.claude && location.protocol.startsWith('http') && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone;
+let installer = null; const INAPP = matchMedia('(display-mode: fullscreen)').matches, WEB = () => !INAPP && !Rem.app && !window.claude && location.protocol.startsWith('http') && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; if (scr === 'home') home(); });
 addEventListener('appinstalled', () => { installer = null; $('insBtn').hidden = true; });
 async function install() {
@@ -31,7 +31,7 @@ function home() {
   $('stBtn').innerHTML = flowerIcon('sunflower', '#ffc93d', '#8a4a2a') + `<span>${streakNow()}<small>${t('streak')}</small></span>`; $('stBtn').setAttribute('aria-label', t('streak'));
   $('setBtn').innerHTML = ic('gear'); $('setBtn').setAttribute('aria-label', t('settings'));
   const p = PALS[S.pal] || PALS.cream; $('logo').innerHTML = `<span>${laleL(S.pal === 'rose' ? '#ef5f86' : p[10])}ALE</span><span>D${flowerIcon('gerbera', p[9], '#ffe27a', 0)}KU</span>`; Loader.title({ h: $('logo').innerHTML, c: p[VARS.indexOf('logo')], b: sewn(p).cloth });
-  Island.draw();
+  Island.draw(); setTimeout(Rem.ask, 900);
   $('playBtn').textContent = t('level') + ' ' + S.lv; if (S.lang === 'tr') $('playBtn').textContent = S.lv + '. Seviye';
   const lk = S.lv <= 21, dn = S.day === dayStr(); $('dayBtn').className = 'big' + (lk || dn ? ' off' : ''); $('dayBtn').innerHTML = (lk ? ic('lock') : dn ? ic('check') : '') + `<span>${t('daily')}${lk ? `<small>${t('dailyLock')}</small>` : dn ? '<small id="dayLeft"></small>' : ''}</span>`; tick();
   const gl = !gardenOpen(); $('garBtn').className = 'big ' + (gl ? 'off' : 'green'); $('garBtn').innerHTML = (gl ? ic('lock') : flowerIcon('tulip', '#ffb1cb', '#ffe27a')) + `<span>${t('garden')}${gl ? `<small>${t('dailyLock')}</small>` : ''}</span>${gardenNews() ? '<i class="dot"></i>' : ''}`;
@@ -277,14 +277,14 @@ function settings() {
   <div><div class="lbl">${t('theme')}</div><div class="pals">${Object.keys(PALS).map(k => `<button data-p="${k}" class="${S.pal === k ? 'y' : ''}" aria-label="${k}">${[0, 6, 9, 8].map(i => `<i style="background:${PALS[k][i]}"></i>`).join('')}</button>`).join('')}</div></div>
   <div class="sel"><span class="slb">${t('season')}</span><select id="skS" aria-label="${t('season')}">${['auto', ...SEASONS].map(k => `<option value="${k}"${S.sky.s === k ? ' selected' : ''}>${t(k)}</option>`).join('')}</select></div><div class="sel"><span class="slb">${t('hour')}</span><select id="skH" aria-label="${t('hour')}">${['auto', 'dayT', 'nightT'].map(k => `<option value="${k}"${S.sky.h === k ? ' selected' : ''}>${t(k)}</option>`).join('')}</select></div><div class="sel"><span class="slb">${t('lines')}</span><select id="skL" aria-label="${t('lines')}" style="flex:0 0 auto">${['off', 'on'].map((k, i) => `<option value="${i}"${+!!S.opt.lines === i ? ' selected' : ''}>${t(k)}</option>`).join('')}</select></div>
   <button class="big line" data-how>${t('howto')}</button>
-  <div class="lst"><button data-ac>${ic('save')}<span>${t('save')}${Acct.who() ? `<small>✓ ${esc(Acct.who().mail)}</small>` : ''}</span><span class="go">${ic('next')}</span></button><button data-sh>${ic('share')}${t('share')}<span class="go">${ic('next')}</span></button></div>
+  <div class="lst"><button data-ac>${ic('save')}<span>${t('save')}${Acct.who() ? `<small>✓ ${esc(Acct.who().mail)}</small>` : ''}</span><span class="go">${ic('next')}</span></button><button data-sh>${ic('share')}${t('share')}<span class="go">${ic('next')}</span></button>${Rem.app ? `<button data-rm role="switch" aria-checked="${Rem.on()}">${ic('bell')}<span>${t('remind')}</span><span class="sw ${Rem.on() ? 'y' : ''}">${t(Rem.on() ? 'on' : 'off')}</span></button>` : ''}</div>
   <button class="big line" data-l>${t('language')}</button>
   <div class="lnk"><a href="${INFO()}" target="_blank" rel="noopener">${t('priv')}</a><a href="mailto:laledokugame@gmail.com?subject=Lale%20Doku%20${VERSION}">${t('feedback')}</a><button data-cr>${t('oss')}</button></div>
   <button class="ver" data-v>${t('version')} ${VERSION}${BUILD ? ' (' + BUILD + ')' : ''}</button>`, '', undefined, { x: () => { } });
   $('skS').onchange = e => { S.sky.s = e.target.value; save(); }; $('skH').onchange = e => { S.sky.h = e.target.value; save(); };
   $('skL').onchange = e => { S.opt.lines = e.target.value === '1'; save(); if (scr === 'game' && G) regionLines(); };
   const old = $('modal').onclick; $('modal').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, top = $('modal').querySelector('.bd0').scrollTop, re = () => { settings(); $('modal').querySelector('.bd0').scrollTop = top; };
-    if ('cr' in d) { Snd.fx('tap'); return credits(); } if ('ac' in d) { Snd.fx('tap'); return Acct.box(); } if ('sh' in d) { Snd.fx('tap'); return shareGame(); } if ('how' in d) { Snd.fx('tap'); $('modal').hidden = true; chain = null; return startTut(); } if (d.t) { o[d.t] = !o[d.t]; save(); if (d.t === 'music') Snd.music(); if (d.t === 'vibe') buzz(30); Snd.fx('tap'); return re(); } if (d.p) { S.pal = d.p; save(); refresh(); Snd.fx('tap'); return re(); } if ('l' in d) return langs(); if ('v' in d) { if (DEV && ++vTaps >= 5) { vTaps = 0; tester(); } return; } vTaps = 0; old(e); };
+    if ('rm' in d) { Snd.fx('tap'); Rem.flip(); return re(); } if ('cr' in d) { Snd.fx('tap'); return credits(); } if ('ac' in d) { Snd.fx('tap'); return Acct.box(); } if ('sh' in d) { Snd.fx('tap'); return shareGame(); } if ('how' in d) { Snd.fx('tap'); $('modal').hidden = true; chain = null; return startTut(); } if (d.t) { o[d.t] = !o[d.t]; save(); if (d.t === 'music') Snd.music(); if (d.t === 'vibe') buzz(30); Snd.fx('tap'); return re(); } if (d.p) { S.pal = d.p; save(); refresh(); Snd.fx('tap'); return re(); } if ('l' in d) return langs(); if ('v' in d) { if (DEV && ++vTaps >= 5) { vTaps = 0; tester(); } return; } vTaps = 0; old(e); };
 }
 // the phone's own share sheet; where there is none the link is copied
 const INFO = () => SITE + 'gizlilik.html#' + (S.lang === 'tr' ? 'tr' : 'en');
@@ -293,7 +293,7 @@ async function shareGame() {
   const text = t('shareT', S.lv); if (navigator.share) try { return await navigator.share({ title: 'Lale Doku', text, url: SITE }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + SITE); toast(t('copied')); } catch (e) { dialog(t('share'), `<p>${esc(text)}</p><p style="user-select:all;-webkit-user-select:all;word-break:break-all"><b>${SITE}</b></p><button class="big" data-x>${t('ok')}</button>`, 'c'); }
 }
-function langs() { dialog(t('language'), LANGS.map(([c, n]) => `<button class="big ${c === S.lang ? '' : 'line'}" data-s="${c}">${n}</button>`).join(''), '', undefined, { s: b => { S.lang = b.dataset.s; setLang(S.lang); save(); refresh(); settings(); }, x: settings, lv: 2 }); }
+function langs() { dialog(t('language'), LANGS.map(([c, n]) => `<button class="big ${c === S.lang ? '' : 'line'}" data-s="${c}">${n}</button>`).join(''), '', undefined, { s: b => { S.lang = b.dataset.s; setLang(S.lang); save(); refresh(); settings(); Rem.lang(); }, x: settings, lv: 2 }); }
 
 const AV_SP = ['daisy', 'rose', 'sunflower', 'tulip', 'sakura', 'violet', 'hibiscus', 'cosmos', 'lotus', 'peony', 'petunia', 'gerbera'], AV_BG = ['#a9dcc0', '#ffe3b0', '#ffc9d6', '#c9d8ff', '#d9c8f5', '#ffd0b0', '#bfe9f2', '#f5f0c0'];
 function profile(d = { ...S.av, name: S.name, country: S.country }, tab = 0) {
