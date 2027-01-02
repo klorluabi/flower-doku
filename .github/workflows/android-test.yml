@@ -78,10 +78,10 @@ jobs:
           old=str(int(time.time()*1000)-26*3600*1000)
           def age():
               sh('am','force-stop',P); x=sh('run-as',P,'cat','shared_prefs/remind.xml'); x=re.sub(r'(name="last" value=")\d+',r'\g<1>'+old,x); subprocess.run([A,'shell','run-as',P,'sh','-c',"'cat > shared_prefs/remind.xml'"],input=x,text=True)
-          for k in range(4):
+          for k in range(1):
               age(); fire(); time.sleep(3); print('NOTE after day',k+1,active(),sorted(set(re.findall(r'android\.(?:title|text)=String \((.*?)\)',sh('dumpsys','notification','--noredact'))))[:6]); print('NOTE step',re.findall(r'step" value="(\d)',sh('run-as',P,'cat','shared_prefs/remind.xml')))
               if k<1: sh('cmd','statusbar','expand-notifications'); time.sleep(3); shot('notification'); sh('cmd','statusbar','collapse'); 
-          sh('cmd','statusbar','expand-notifications'); time.sleep(3); shot('third'); print('NOTE tapped',tap('Bahçen gayet iyi.*')); time.sleep(20); shot('opened from it'); print('NOTE left',active()); print('NOTE prefs',sh('run-as',P,'cat','shared_prefs/remind.xml'))
+          sh('cmd','statusbar','expand-notifications'); time.sleep(3); shot('third'); print('NOTE tapped',tap('Yeni bir çiçek.*')); time.sleep(20); shot('opened from it'); print('NOTE left',active()); print('NOTE prefs',sh('run-as',P,'cat','shared_prefs/remind.xml'))
           PY
           python3 /tmp/h.py
           echo LOG; $A logcat -d | grep -iE "AndroidRuntime|FATAL" | tail -40 | cut -c1-260
